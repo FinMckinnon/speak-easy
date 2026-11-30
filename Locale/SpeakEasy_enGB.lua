@@ -52,6 +52,8 @@ L.Text = {
     -- Captions
     CAPTION_SLOTS = "Choose what each direction plays: a scene, or a single emote. "
         .. "Click an icon to change it.",
+    CAPTION_PAGE_KEYS = "These keys only work while you hold the wheel key. The rest of the time "
+        .. "they do what they normally do, like casting your spells.",
     CAPTION_PROFILES = "Scenes, wheel and triggers. Pick one for this character, or copy it into a new one.",
 
     -- Buttons
