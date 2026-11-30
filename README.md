@@ -16,8 +16,8 @@ SpeakEasy is a World of Warcraft addon that brings your character to life. Hold 
 
 ## What it does
 
-- **Emote wheel**: hold a key, point at a slot and let go. Each slot holds a scene or a single emote with any icon you like, and you can have up to 9 pages of 8.
-- **Per character sets**: share your scenes, wheel and triggers across every character, or click the button on the Settings tab to give one character its own, so nobody says something out of character.
+- **Emote wheel**: hold a key, point at a slot and let go. Each slot holds a scene or a single emote with any icon you like, and you can have up to 10 pages of 8. While you hold the wheel, page keys flip pages or jump straight to one, and go back to normal when you let go.
+- **Profiles**: every character starts with its own profile of scenes, wheel and triggers. Copy one into a new profile, give it a name and switch between them on the Profiles tab, so nobody says something out of character.
 - **Scenes**: write a pool of lines for a situation, like Greeting, Combat, Tavern or your group's callouts, and choose the channel: Say, Yell, Emote, Party, Raid, Instance, or Auto.
 - **Lines that don't repeat**: every line in a scene gets said once before any comes round again, and never the same one twice in a row.
 - **Bar buttons**: drag a scene onto your action bar and pick any icon for it. Each press says the next line.
@@ -29,7 +29,7 @@ SpeakEasy is a World of Warcraft addon that brings your character to life. Hold 
 
 1. Type `/speakeasy` or click the minimap button.
 2. Look through the four starter scenes, then edit them or write your own.
-3. On the Emote Wheel tab, set a key for the wheel and fill its slots.
+3. On the Hotkeys tab, set a key for the wheel, then fill its slots on the Emote Wheel tab.
 4. On the Scenes tab, drag a scene's icon from the bottom right onto your action bar.
 
 ## Questions

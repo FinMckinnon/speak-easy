@@ -104,7 +104,7 @@ Result: no line repeats back to back, and every line is used once per cycle.
 
 **Storage**
 
-- FR18: Scenes, triggers and the wheel are account wide by default, with an optional per character override set, saved via SavedVariables so nothing is lost on /reload or logout. A button on the Settings tab shows which set is in use and switches between them. The first switch copies the account set; switching back keeps the character's set for later.
+- FR18: Scenes, triggers and the wheel live in named profiles, saved account wide via SavedVariables so nothing is lost on /reload or logout. Each character starts with its own profile named after it ("Name - Realm" when the name is taken) and can use any profile. The Profiles tab lists them and can use, copy into a new name, rename or delete one; the profile in use can't be deleted. A profile keeps a key that never changes, so renaming it never moves a character off it; a character whose profile was deleted falls back to its own at the next login. 1.1 data moves into "Account Wide" and a profile per character that had its own set.
 
 **Triggers**
 
@@ -200,11 +200,11 @@ Hold a hotkey to open a radial wheel of scenes around the cursor; move the mouse
 
 **Requirements**
 
-- FR29: A "Scene wheel" key binding, set from the Wheel tab or Key Bindings, AddOns. Holding it opens the wheel centred on the cursor; releasing it plays the slot under the cursor. Scenes play through the normal `/speakeasy` path, so rotation, cooldowns and emotes all apply.
+- FR29: An "Emote wheel (hold)" key binding, set from the Hotkeys tab or Key Bindings, AddOns. Holding it opens the wheel centred on the cursor; releasing it plays the slot under the cursor. Scenes play through the normal `/speakeasy` path, so rotation, cooldowns and emotes all apply.
 - FR30: Releasing inside the ring's hole, or far outside the wheel, plays nothing (cancel).
 - FR31: The wheel is a ring of 8 fixed slots (Top, Top right, ... Top left). Each slot holds a scene, a single emote, or nothing.
-- FR32: 1 to 9 pages, chosen with a slider. Scrolling the mouse wheel while holding the key turns the page, wrapping round.
-- FR33: A Wheel tab sets the key, the page count and the wheel size (0.5x to 2x), with a Preview button, and one sub tab per page laying out the 8 slot pickers as a compass around a ring picture.
+- FR32: 1 to 10 pages, chosen with a slider. While the wheel key is held, scrolling the mouse wheel, the previous and next page keys, or a page 1 to 10 key turn the page, stopping at the first and last. A page key for a page that doesn't exist says so in chat. The page keys belong to the wheel only while it is held, in combat too; let go and they do whatever they normally do.
+- FR33: A Wheel tab sets the page count and the wheel size (0.5x to 2x), with a Preview button, and one sub tab per page laying out the 8 slot pickers as a compass around a ring picture. A Hotkeys tab sets the wheel key, the page keys, the Speak key (which can be turned off) and whether a primed line goes out with the next key press.
 - FR34: Disabled scenes and scenes with no enabled lines show greyed and do nothing when chosen. A new scene goes in the first empty slot.
 - FR35: Each slot can show an icon of its own, in place of its scene's icon or the emote icon. Click the box beside the slot's picker to choose one and right click it for the usual icon. Changing what the slot holds drops the chosen icon, and a scene's own icon is left alone.
 
@@ -215,10 +215,10 @@ Hold a hotkey to open a radial wheel of scenes around the cursor; move the mouse
 | Can a binding tell press from release? | Yes. A binding declared with `runOnUp="true"` in Bindings.xml is called with `"down"` on press and `"up"` on release. |
 | Can the release send Say or Yell in the open world? | Expected yes: a key release is a hardware event, the same as the Speak key. Must be confirmed in game on Retail and Classic Era before release; if it fails, the wheel primes the line instead (FR22). |
 | Can AceGUI draw the wheel? | No. AceGUI lays widgets out in Flow and List containers with no absolute or radial positioning, and recycles its frames between addons. The wheel is about ten plain `CreateFrame` buttons placed with `cos`/`sin` around the cursor, about 100 lines. AceGUI stays for the settings: the toggle per scene and, optionally, its `Keybinding` widget to set the key from the Options section. |
-| Does it work in combat? | Yes. The wheel uses only non secure frames and `SendChatMessage`, neither of which combat lockdown blocks. Setting the key binding itself is blocked in combat, as for any binding. |
+| Does it work in combat? | Yes. The wheel itself uses non secure frames and `SendChatMessage`. The wheel key clicks a secure button whose snippet sets the page keys as override bindings on key down and clears them on key up, which the restricted environment allows in combat. Setting any key is blocked in combat. |
 | Anything that stops it? | The cursor is hidden while a mouse button is held for camera turning, so the wheel needs the cursor free. With more than 8 scenes only the chosen 8 fit. |
 
-**As built:** `UI/SpeakEasy_Wheel.lua`. The pick is by direction: anywhere in a slice's sector between the dead zone (35 px) and the outer edge (180 px) counts, not just the icon, so a quick flick works. The wheel key and the Speak key can both be set from the Options section (AceGUI `Keybinding` widget, blocked in combat), or from the game's Key Bindings, AddOns.
+**As built:** `UI/SpeakEasy_Wheel.lua`. The pick is by direction: anywhere in a slice's sector between the dead zone (35 px) and the outer edge (180 px) counts, not just the icon, so a quick flick works. The wheel key is a click binding on the secure `SpeakEasyWheelButton`; the page keys are SpeakEasy settings, not game bindings. Every key is set on the Hotkeys tab (AceGUI `Keybinding` widget, blocked in combat); the wheel and Speak keys also appear under the game's Key Bindings, AddOns.
 
 ## Extra features: v1 vs later
 
@@ -235,7 +235,7 @@ Hold a hotkey to open a radial wheel of scenes around the cursor; move the mouse
 | Modifier variants: Shift press uses Emote channel, Ctrl uses Party | One button, several outputs | v1.1 |
 | Line weighting (common vs rare lines) | Rare lines feel special | v1.1 |
 | Import and export scenes as a text string | Share packs with friends and guilds | v1.1 |
-| Per character profiles and copy between characters | Different characters, different voices | v1.1 |
+| Named profiles, copy and switch between them | Different characters, different voices | v1.2 |
 | Scene icon picker from the game's icon list | Recognisable bar buttons | v1.1 |
 | More trigger events (looting, quest complete, level up, emote received) | Wider coverage | v1.1 |
 | Conditional lines (only in combat, only targeting an NPC) | Smarter picks | Later |
@@ -247,7 +247,18 @@ Hold a hotkey to open a radial wheel of scenes around the cursor; move the mouse
 ```lua
 -- SavedVariables: SpeakEasyDB (account wide)
 SpeakEasyDB = {
-    version = 1,
+    version = 2,
+    nextKey = 3,                      -- profile keys are never reused
+    accountKey = "p1",                -- the profile 1.1's account set became
+    profiles = {
+        p1 = { name = "Account Wide", scenes = {...}, wheelPages = {...}, triggers = {...} },
+        p2 = { name = "Aria", owner = "Aria-Silvermoon", scenes = {...}, wheelPages = {...}, triggers = {...} },
+    },
+    settings = {...},                 -- below
+}
+
+-- One profile's set:
+{
     scenes = {
         {
             id = "combat",            -- stable key used by /speakeasy and the macro
@@ -264,7 +275,7 @@ SpeakEasyDB = {
             },
         },
     },
-    -- 1 to 9 pages of 8 slots: a scene id, "emote:<TOKEN>", or "" for empty,
+    -- 1 to 10 pages of 8 slots: a scene id, "emote:<TOKEN>", or "" for empty,
     -- and the icons chosen for any of them, by slot
     wheelPages = {
         { "combat", "tavern", "emote:DANCE", "", "", "", "", "", icons = { [3] = 132147 } },
@@ -279,9 +290,14 @@ SpeakEasyDB = {
             enabled = true,
         },
     },
-    settings = {
+}
+
+-- SpeakEasyDB.settings, account wide:
+{
         triggersMuted = false,
         speakOnAnyKey = true,         -- a primed line goes out with your next key press
+        useSpeakKey = true,           -- off: the Speak key does nothing, click the prompt instead
+        pageKeys = { next = "E", ["2"] = "2" },  -- prev, next, "1" to "10"
         wheelScale = 1,
         primeTimeout = 8,             -- seconds a primed Say or Yell line waits
         globalTriggerGap = 10,        -- seconds between any two trigger lines
@@ -289,10 +305,9 @@ SpeakEasyDB = {
         minimapAngle = 225,
         window = {},                  -- position and size
         prompt = {},                  -- primed line prompt position
-    },
 }
 
--- SavedVariablesPerCharacter: SpeakEasyCharDB = { useOwn = false, scenes = {...}, triggers = {...}, wheelPages = {...} }
+-- SavedVariablesPerCharacter: SpeakEasyCharDB = { profile = "p2" }
 
 -- Runtime only, rebuilt on load (not saved)
 -- bags[sceneId] = { remaining = { lineIndex, ... }, last = lineIndex }
