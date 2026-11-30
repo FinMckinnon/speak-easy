@@ -310,21 +310,6 @@ tabs:SelectTab("triggers")
 View("Triggers tab", window)
 tabs:SelectTab("settings")
 View("Settings tab", window)
-
--- The set button's text changes with the character, so it is tried with the
--- longest name the game allows.
-local realName = UnitName
-UnitName = function() return "Wwwwwwwwwwww" end
-local function SetButtonFits(text)
-    local button = M.Find(tabs, M.Shows(text))[1]
-    return button and button.text:GetStringWidth() <= button.frame:GetWidth() - 18
-end
-check(SetButtonFits(L.Text.BUTTON_SET_ACCOUNT), "the set button's text fits")
-M.Find(tabs, M.Shows(L.Text.BUTTON_SET_ACCOUNT))[1]:Fire("OnClick")
-local longName = L.Text.BUTTON_SET_CHARACTER:format(UnitName("player"))
-check(SetButtonFits(longName), "with a long character name too")
-M.Find(tabs, M.Shows(longName))[1]:Fire("OnClick")
-UnitName = realName
 check(not SpeakEasyDragButton.shown, "no drag button away from the Scenes tab")
 -- Back to scenes after the other tabs, so AceGUI hands out reused widgets,
 -- and on another scene, as a player clicking around would.

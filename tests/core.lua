@@ -42,8 +42,12 @@ for _, variable in ipairs(L.Play.VARIABLES) do if not L.Text["VAR_" .. variable.
 check(#missing == 0, "every text key used exists " .. table.concat(missing, ", "))
 
 print("Saved data")
-check(#SpeakEasyDB.scenes == 4 and SpeakEasyDB.scenes[3].id == "combat", "first install gets the 4 starter scenes")
-check(#SpeakEasyDB.triggers == 1 and not SpeakEasyDB.triggers[1].enabled, "starter trigger is off")
+check(#L.Db.Set().scenes == 4 and L.Db.Set().scenes[3].id == "combat", "first install gets the 4 starter scenes")
+check(#L.Db.Set().triggers == 1 and not L.Db.Set().triggers[1].enabled, "starter trigger is off")
+
+-- input: nothing
+-- output: the "Account Wide" profile made from 1.1 data
+local function AccountWide() return SpeakEasyDB.profiles[L.Db.FindProfile("Account Wide")] end
 
 SpeakEasyDB = {
     scenes = {
@@ -58,32 +62,32 @@ SpeakEasyDB = {
 SpeakEasyCharDB = "bad"
 local ok, err = pcall(L.Db.Load)
 check(ok, "damaged saved data loads " .. tostring(err or ""))
-local scenes = SpeakEasyDB.scenes
+local scenes = AccountWide().scenes
 check(#scenes == 3, "non table scenes dropped")
 check(scenes[1].id == "dup" and scenes[2].id == "dup2", "duplicate ids made unique")
 check(scenes[3].id == "mute2", "reserved id avoided: " .. tostring(scenes[3].id))
 check(#scenes[1].lines == 2 and #scenes[1].lines[2].text == 255, "bad lines dropped and long text cut to 255")
 check(scenes[2].channel == "SAY" and scenes[2].cooldown == 2, "bad channel and cooldown reset")
-check(#SpeakEasyDB.triggers == 1 and SpeakEasyDB.triggers[1].chance == 100, "unknown trigger dropped, chance clamped")
+check(#AccountWide().triggers == 1 and AccountWide().triggers[1].chance == 100, "unknown trigger dropped, chance clamped")
 local settings = SpeakEasyDB.settings
 check(settings.primeTimeout == 8 and settings.triggersMuted == true and type(settings.window) == "table", "settings repaired, valid ones kept")
-check(type(SpeakEasyCharDB) == "table" and SpeakEasyCharDB.useOwn == false, "bad character data replaced")
+check(type(SpeakEasyCharDB) == "table" and L.Db.Set() ~= nil, "bad character data replaced")
 
 SpeakEasyDB, SpeakEasyCharDB = { scenes = {}, triggers = {} }, nil
 L.Db.Load()
-check(#SpeakEasyDB.scenes == 0, "an emptied list stays empty, no starter pack")
+check(#AccountWide().scenes == 0, "an emptied list stays empty, no starter pack")
 SpeakEasyDB = nil
 L.Db.Load()
-check(#SpeakEasyDB.scenes == 4, "starter pack only on a fresh install")
+check(#L.Db.Set().scenes == 4, "starter pack only on a fresh install")
 check(SpeakEasyDB.settings.speakOnAnyKey == true, "settings that default on start on")
-local starterPage = SpeakEasyDB.wheelPages[1]
-check(#SpeakEasyDB.wheelPages == 1 and starterPage[1] == "greeting" and starterPage[4] == "tavern" and starterPage[5] == "", "starter wheel holds the starter scenes")
+local starterPage = L.Db.Set().wheelPages[1]
+check(#L.Db.Set().wheelPages == 1 and starterPage[1] == "greeting" and starterPage[4] == "tavern" and starterPage[5] == "", "starter wheel holds the starter scenes")
 local manyPages = {}
 for index = 1, 12 do manyPages[index] = { "greeting" } end
 manyPages[2] = "junk"
-SpeakEasyDB.wheelPages = manyPages
+L.Db.Set().wheelPages = manyPages
 L.Db.Load()
-check(#SpeakEasyDB.wheelPages == 9 and #SpeakEasyDB.wheelPages[1] == 8 and SpeakEasyDB.wheelPages[1][2] == "", "wheel pages repaired and capped at 9")
+check(#L.Db.Set().wheelPages == 9 and #L.Db.Set().wheelPages[1] == 8 and L.Db.Set().wheelPages[1][2] == "", "wheel pages repaired and capped at 9")
 
 print("Scene names")
 check(L.Db.AddScene("") == nil and select(2, L.Db.AddScene("combat")) == L.Text.ERR_NAME_TAKEN, "empty and taken names refused")
@@ -340,9 +344,9 @@ sentBefore = #M.sent
 M.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "guid", 133)
 check(#M.sent == sentBefore + 1, "any spell on the trigger's list fires it")
 
-SpeakEasyDB.triggers = { { event = "SPELL_CAST", sceneId = "growl", options = { spell = "Fireball", item = "Wand" } } }
+L.Db.Set().triggers = { { event = "SPELL_CAST", sceneId = "growl", options = { spell = "Fireball", item = "Wand" } } }
 L.Db.Load()
-local converted = SpeakEasyDB.triggers[1].options
+local converted = L.Db.Set().triggers[1].options
 check(#converted.spells == 1 and converted.spells[1].spell == "Fireball" and converted.spells[1].item == "Wand" and converted.spell == nil,
     "an old single spell trigger becomes a list of one")
 chatBefore = #M.chat
@@ -413,10 +417,10 @@ M.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "guid", 433)
 check(LastSent().text == "Mmm, .", "{itemName} is blank when no item use was seen recently")
 
 -- A trigger switched from an item to eat or drink, as saved before the fix.
-SpeakEasyDB.triggers = { { event = "EAT_DRINK", sceneId = "meal", chance = 100, cooldown = 0, enabled = true,
+L.Db.Set().triggers = { { event = "EAT_DRINK", sceneId = "meal", chance = 100, cooldown = 0, enabled = true,
     options = { spell = "Food", item = "Leg Meat" } } }
 L.Db.Load()
-check(SpeakEasyDB.triggers[1].options.item == nil and SpeakEasyDB.triggers[1].options.spell == nil,
+check(L.Db.Set().triggers[1].options.item == nil and L.Db.Set().triggers[1].options.spell == nil,
     "a leftover item is dropped from a non spell trigger when loading")
 M.now = M.now + 100
 C_Container.UseContainerItem(0, 1)
@@ -490,23 +494,112 @@ check(pcall(Press, "broken"), "a damaged scene in memory does not raise")
 
 check(pcall(SlashCmdList.SPEAKEASY, nil), "/speakeasy with no text does not raise")
 
-print("Per character set")
-local accountCount = #SpeakEasyDB.scenes
-L.Db.SetCharacterSet(true)
-check(L.Db.Set() == SpeakEasyCharDB and #SpeakEasyCharDB.scenes == accountCount, "character set starts as a copy")
-L.Db.AddScene("Mine")
-check(#SpeakEasyDB.scenes == accountCount, "account set untouched")
-L.Db.SetCharacterSet(false)
-check(L.Db.Set() == SpeakEasyDB, "back to the account set")
-L.Db.SetCharacterSet(true)
-check(L.Db.FindScene("mine") ~= nil, "going back to the character set finds it as it was left")
-L.Db.SetWheelSlot(1, 1, "greeting")
-L.Db.SetWheelIcon(1, 1, 132147)
+print("Profiles")
+-- input: a character name, a realm, and that character's saved data
+-- output: nothing
+-- Loads the saved variables as that character logging in.
+local function LogIn(name, realm, characterData)
+    M.units.player.name, M.realm = name, realm
+    SpeakEasyCharDB = characterData
+    L.Db.Load()
+end
+local function Named(name) return SpeakEasyDB.profiles[L.Db.FindProfile(name)] end
+local function Count() local n = 0; for _ in pairs(SpeakEasyDB.profiles) do n = n + 1 end; return n end
+
+SpeakEasyDB, SpeakEasyCharDB = nil, nil
+LogIn("Aria", "Silvermoon", nil)
+local ariaKey, aria = L.Db.ActiveProfile()
+check(Count() == 1 and aria.name == "Aria" and aria.owner == "Aria-Silvermoon" and #aria.scenes == 4, "fresh install: a starter profile named after the character")
+check(ariaKey:match("^p%d+$") and SpeakEasyCharDB.profile == ariaKey and L.Db.Set() == aria, "the character points at the profile's key")
+LogIn("Bryn", "Silvermoon", nil)
+check(Count() == 2 and L.Db.ActiveProfile() ~= ariaKey and Named("Bryn").owner == "Bryn-Silvermoon", "a new character gets its own starter profile")
+LogIn("Aria", "Argent Dawn", nil)
+check(Named("Aria - Argent Dawn") ~= nil, "a name taken on another realm adds the realm")
+L.Db.NewProfile("Fern")
+L.Db.NewProfile("Fern - Silvermoon")
+LogIn("Fern", "Silvermoon", nil)
+check(L.Db.Set().name == "Fern - Silvermoon 2", "with the name and realm name taken by your profiles, a number is added")
+LogIn("Aria", string.rep("R", 30), nil)
+check(#L.Db.Set().name <= 32 and L.Db.Set().owner == "Aria-" .. string.rep("R", 30), "a long realm is cut to fit 32 characters: " .. L.Db.Set().name)
+local countBefore = Count()
+LogIn("Aria", "Silvermoon", { profile = ariaKey })
+check(L.Db.ActiveProfile() == ariaKey and Count() == countBefore, "logging in again keeps the same profile")
+
+-- 1.1 data
+local old = { { name = "Hail", id = "hail", lines = { { text = "Hail!" } } } }
+SpeakEasyDB = { scenes = old, triggers = { { event = "DEATH", sceneId = "hail" } },
+    wheelPages = { { "hail", icons = { 132147 } } }, settings = { wheelScale = 1.5 } }
+LogIn("Aria", "Silvermoon", { useOwn = false })
+local account = Named("Account Wide")
+check(account and account.owner == nil and account.scenes[1].id == "hail" and #account.triggers == 1 and account.wheelPages[1].icons[1] == 132147,
+    "1.1 account set becomes Account Wide with its scenes, triggers, pages and icons")
+check(L.Db.Set() == account and Count() == 1, "a 1.1 character on the shared set stays on it")
+check(SpeakEasyDB.scenes == old and SpeakEasyDB.settings.wheelScale == 1.5, "1.1 keys left for going back, settings kept")
+L.Db.RenameProfile(SpeakEasyDB.accountKey, "Shared")
+LogIn("Eli", "Silvermoon", { useOwn = false })
+check(L.Db.Set().name == "Shared", "a 1.1 character finds the shared set after it was renamed")
+L.Db.RenameProfile(SpeakEasyDB.accountKey, "Account Wide")
+LogIn("Bryn", "Silvermoon", { useOwn = true, scenes = { { name = "Grr", id = "grr" } }, triggers = {} })
+check(L.Db.Set().name == "Bryn" and L.Db.Set().owner == "Bryn-Silvermoon" and L.Db.Set().scenes[1].id == "grr", "a 1.1 character's own set becomes a profile named after it")
+LogIn("Cato", "Silvermoon", { useOwn = false, scenes = { { name = "Old", id = "old" } } })
+check(L.Db.Set() == Named("Account Wide") and Named("Cato").scenes[1].id == "old", "an unused 1.1 character set is kept as a profile")
+LogIn("Dara", "Silvermoon", {})
+check(L.Db.Set().name == "Dara" and #L.Db.Set().scenes == 4, "a character that never ran 1.1 gets a starter profile")
 L.Db.Load()
-check(L.Db.UsesCharacterSet() and L.Db.WheelPages()[1].icons[1] == 132147, "the character set and its wheel survive a reload")
-L.Db.SetCharacterSet(false)
-L.Db.SetWheelSlot(1, 1, "greeting")
-check(L.Db.WheelPages() ~= SpeakEasyCharDB.wheelPages and L.Db.WheelPages()[1].icons[1] == nil, "a character's wheel icons stay off the account wheel")
+check(Named("Account Wide").scenes[1].id == "hail", "a second load doesn't migrate again")
+SpeakEasyDB = { scenes = "junk", triggers = { { event = "DEATH", sceneId = "x" } } }
+LogIn("Aria", "Silvermoon", { useOwn = false })
+check(#Named("Account Wide").scenes == 4 and #Named("Account Wide").triggers == 1, "damaged 1.1 scenes give the starter scenes, triggers kept")
+check(Named("Account Wide").wheelPages[1][1] == "greeting", "and the starter wheel")
+
+-- Names, new, rename, delete
+SpeakEasyDB, SpeakEasyCharDB = nil, nil
+LogIn("Aria", "Silvermoon", nil)
+local startKey = L.Db.ActiveProfile()
+check(L.Db.NewProfile("  ") == nil and select(2, L.Db.NewProfile("aria")) == L.Text.ERR_PROFILE_TAKEN
+    and select(2, L.Db.NewProfile(string.rep("x", 33))) == L.Text.ERR_NAME_LONG, "empty, taken (any case) and long names refused")
+local tavernKey = L.Db.NewProfile("Tavern Night")
+check(L.Db.ActiveProfile() == tavernKey and #L.Db.Set().scenes == 4 and L.Db.Set().owner == nil, "New copies the active profile and switches to it")
+L.Db.AddScene("Only Tavern")
+check(#SpeakEasyDB.profiles[startKey].scenes == 4, "changes stay off the profile it was copied from")
+check(L.Db.RenameProfile(startKey, "aria") and SpeakEasyDB.profiles[startKey].name == "aria", "a profile can take its own name in another case")
+check(L.Db.RenameProfile(startKey, "Healer") and select(2, L.Db.RenameProfile(startKey, "Tavern Night")) == L.Text.ERR_PROFILE_TAKEN, "rename refuses another profile's name")
+check(select(2, L.Db.DeleteProfile(tavernKey)) == L.Text.ERR_PROFILE_ACTIVE, "the active profile can't be deleted")
+L.Db.UseProfile(startKey)
+check(L.Db.Set().name == "Healer", "switching profile")
+LogIn("Bryn", "Silvermoon", { profile = startKey })
+check(L.Db.Set().name == "Healer", "a renamed profile keeps its key, so another character on it still uses it")
+LogIn("Aria", "Silvermoon", { profile = startKey })
+check(L.Db.DeleteProfile(tavernKey) and SpeakEasyDB.profiles[tavernKey] == nil, "another profile can be deleted")
+check(L.Db.NewProfile("Later") ~= tavernKey, "a deleted profile's key is never handed out again")
+L.Db.UseProfile(startKey)
+L.Db.Load()
+local laterKey = L.Db.NewProfile("Later 2")
+L.Db.UseProfile(startKey)
+L.Db.DeleteProfile(laterKey)
+L.Db.Load()
+check(L.Db.NewProfile("Later 3") ~= laterKey, "not even the highest key, after a reload")
+L.Db.UseProfile(startKey)
+local chatAt = #M.chat
+LogIn("Aria", "Silvermoon", { profile = tavernKey })
+check(L.Db.ActiveProfile() == startKey and ChatHas("Healer", chatAt + 1), "a deleted profile falls back to the character's own, by owner, and says so")
+L.Db.NewProfile("Spare")
+SpeakEasyDB.profiles[startKey] = nil
+LogIn("Aria", "Silvermoon", { profile = startKey })
+check(L.Db.Set().owner == "Aria-Silvermoon" and #L.Db.Set().scenes == 4, "with no profile of its own left, a new starter one is made")
+
+-- Scene buttons
+local combatKey = L.Db.ActiveProfile()
+L.Db.NewProfile("Other")
+L.Db.UseProfile(combatKey)
+local sentAt = #M.sent
+Press("combat")
+check(#M.sent == sentAt + 1, "a scene button plays from the active profile")
+local otherScene = SpeakEasyDB.profiles[L.Db.FindProfile("Other")].scenes[1]
+otherScene.macroName = "Greeting"
+M.macros[#M.macros + 1] = { name = "Greeting", icon = 1, body = "/sl greeting" }
+L.Macro.UpdateAll()
+check(M.macros[#M.macros].body == "/speakeasy greeting", "scene buttons of every profile are brought up to date")
 
 print("Wheel icons")
 L.Db.SetWheelSlot(1, 2, "emote:DANCE")
@@ -527,13 +620,13 @@ L.Db.SetWheelIcon(2, 1, 136243)
 check(L.Db.WheelPages()[2].icons[1] == 136243, "a page added later takes icons too")
 L.Db.SetWheelPageCount(1)
 
-SpeakEasyDB.wheelPages = {
+L.Db.Set().wheelPages = {
     { "greeting", "", "emote:DANCE", "tavern", icons = { 132147, 136243, "Interface\\Icons\\Spell_Fire", {} } },
     { "greeting", icons = "junk" },
     { "greeting" },
 }
 L.Db.Load()
-local cleanedPages = SpeakEasyDB.wheelPages
+local cleanedPages = L.Db.Set().wheelPages
 check(cleanedPages[1].icons[1] == 132147 and cleanedPages[1].icons[3] == "Interface\\Icons\\Spell_Fire", "saved icons kept, by id or path")
 check(cleanedPages[1].icons[2] == nil and cleanedPages[1].icons[4] == nil, "icons on empty slots and of the wrong type dropped")
 check(type(cleanedPages[2].icons) == "table" and type(cleanedPages[3].icons) == "table", "pages with bad or no icons repaired, as from an older version")

@@ -119,8 +119,8 @@ end
 -- output: nothing
 -- Brings every scene's existing button up to date, such as old "/sl" ones.
 function L.Macro.UpdateAll()
-    for _, set in ipairs({ SpeakEasyDB, SpeakEasyCharDB }) do
-        for _, scene in ipairs(set.scenes or {}) do
+    for _, profile in pairs(SpeakEasyDB.profiles) do
+        for _, scene in ipairs(profile.scenes) do
             L.Macro.Sync(scene)
         end
     end

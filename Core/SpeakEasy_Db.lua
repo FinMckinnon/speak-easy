@@ -4,7 +4,7 @@ local ADDON, L = ...
 
 L.Db = {}
 
-L.Db.VERSION = 1
+L.Db.VERSION = 2
 L.Db.MAX_LINE = 255
 L.Db.MAX_NAME = 32
 L.Db.DEFAULT_ICON = 134400
@@ -326,30 +326,271 @@ local function CleanSettings(stored)
     return settings
 end
 
--- input: nothing
--- output: nothing
--- Cleans the saved variables, seeding the starter pack on a first install.
-function L.Db.Load()
-    local stored = SpeakEasyDB
-    SpeakEasyDB = CleanSet(stored) or CleanSet(Starter())
-    SpeakEasyDB.version = L.Db.VERSION
-    SpeakEasyDB.settings = CleanSettings(type(stored) == "table" and stored.settings)
+-- input: a profile name and the key of the profile being renamed, if any
+-- output: the trimmed name, or nil and the reason it cannot be used
+-- Checks a profile name is present, short enough and not used by another profile.
+function L.Db.CheckProfileName(name, exceptKey)
+    name = strtrim(tostring(name or ""))
+    if name == "" then
+        return nil, L.Text.ERR_PROFILE_EMPTY
+    end
 
-    local character = type(SpeakEasyCharDB) == "table" and SpeakEasyCharDB or {}
-    local characterSet = type(character.scenes) == "table" and CleanSet(character) or nil
-    SpeakEasyCharDB = characterSet or {}
-    SpeakEasyCharDB.useOwn = characterSet ~= nil and character.useOwn == true
+    if #name > L.Db.MAX_NAME then
+        return nil, L.Text.ERR_NAME_LONG
+    end
+
+    for key, profile in pairs(SpeakEasyDB.profiles) do
+        if key ~= exceptKey and profile.name:lower() == name:lower() then
+            return nil, L.Text.ERR_PROFILE_TAKEN
+        end
+    end
+
+    return name
 end
 
 -- input: nothing
--- output: the active set of scenes and triggers
--- Returns this character's own set when it uses one, else the account set.
-function L.Db.Set()
-    if SpeakEasyCharDB.useOwn then
-        return SpeakEasyCharDB
+-- output: a profile key never used before, "p1", "p2" and so on
+-- Picks the key a new profile is stored under. Keys are never reused, so a
+-- character still pointing at a deleted profile can't land on a new one.
+local function NewKey()
+    local key = "p" .. SpeakEasyDB.nextKey
+    SpeakEasyDB.nextKey = SpeakEasyDB.nextKey + 1
+
+    return key
+end
+
+-- input: a set and its profile name, and the owning character or nil
+-- output: the new profile's key
+-- Stores a set as a new profile.
+local function AddProfile(set, name, owner)
+    local key = NewKey()
+    set.name, set.owner = name, owner
+    SpeakEasyDB.profiles[key] = set
+
+    return key
+end
+
+-- input: the character's name and realm
+-- output: a free profile name: the name, else "Name - Realm", else with " 2", " 3" added
+-- Names a profile made automatically for a character.
+local function AutoName(name, realm)
+    local candidates = { name, name .. " - " .. realm }
+    for _, candidate in ipairs(candidates) do
+        local free = L.Db.CheckProfileName(L.Util.Cut(candidate, L.Db.MAX_NAME))
+        if free then
+            return free
+        end
     end
 
-    return SpeakEasyDB
+    local number = 2
+    while true do
+        local suffix = " " .. number
+        local free = L.Db.CheckProfileName(L.Util.Cut(candidates[2], L.Db.MAX_NAME - #suffix) .. suffix)
+        if free then
+            return free
+        end
+        number = number + 1
+    end
+end
+
+-- input: the name or owner to look for, and whether it is an owner
+-- output: the key of the first profile that matches, or nil
+-- Finds a profile by its name (any case) or by the character that owns it.
+local function FindKey(value, byOwner)
+    for key, profile in pairs(SpeakEasyDB.profiles) do
+        if byOwner and profile.owner == value then
+            return key
+        elseif not byOwner and profile.name:lower() == value:lower() then
+            return key
+        end
+    end
+end
+
+-- input: stored profiles
+-- output: the profiles that are tables under a valid key, each cleaned
+-- Rebuilds every profile from stored data.
+local function CleanProfiles(stored)
+    local profiles = {}
+    for key, profile in pairs(stored) do
+        local set = type(key) == "string" and key:match("^p%d+$") and CleanSet(profile)
+        if set then
+            set.name = strtrim(Text(profile.name, L.Db.MAX_NAME) or "")
+            if set.name == "" then
+                set.name = key
+            end
+            set.owner = Text(profile.owner, 128)
+            profiles[key] = set
+        end
+    end
+
+    return profiles
+end
+
+-- input: this character's stored data, its owner id, its name and realm
+-- output: the key of the profile this character uses
+-- Works out the active profile: the one it points at, else its 1.1 choice,
+-- else the profile it owns, else a new starter profile named after it.
+local function ResolveCharacter(character, owner, name, realm)
+    local profiles = SpeakEasyDB.profiles
+    if profiles[character.profile] then
+        return character.profile
+    end
+
+    -- 1.1 wrote useOwn for every character that logged in.
+    if character.profile == nil and character.useOwn ~= nil then
+        local own = type(character.scenes) == "table" and CleanSet(character)
+        local ownKey = own and AddProfile(own, AutoName(name, realm), owner)
+        if character.useOwn == true and ownKey then
+            return ownKey
+        end
+        if profiles[SpeakEasyDB.accountKey] then
+            return SpeakEasyDB.accountKey
+        end
+    end
+
+    local key = FindKey(owner, true) or AddProfile(CleanSet(Starter()), AutoName(name, realm), owner)
+    if character.profile ~= nil then
+        L.Util.Print(L.Text.MSG_PROFILE_MISSING:format(profiles[key].name))
+    end
+
+    return key
+end
+
+-- input: nothing
+-- output: nothing
+-- Cleans the saved variables, moves 1.1 data into profiles, and picks this
+-- character's profile, seeding the starter pack for a character without one.
+function L.Db.Load()
+    local stored = type(SpeakEasyDB) == "table" and SpeakEasyDB or {}
+    local profiles = type(stored.profiles) == "table" and CleanProfiles(stored.profiles) or {}
+    -- The next key is past every key in use, even if the saved counter was lost.
+    local nextKey = math.min(1e6, math.max(1, math.floor(tonumber(stored.nextKey) or 1)))
+    for key in pairs(profiles) do
+        nextKey = math.max(nextKey, tonumber(key:sub(2)) + 1)
+    end
+
+    SpeakEasyDB = {
+        version = L.Db.VERSION,
+        settings = CleanSettings(stored.settings),
+        profiles = profiles,
+        nextKey = nextKey,
+        accountKey = profiles[stored.accountKey] and stored.accountKey or nil,
+        -- 1.1 keys stay as they were for one release, so going back to 1.1 still finds them.
+        scenes = stored.scenes, triggers = stored.triggers, wheelPages = stored.wheelPages,
+    }
+
+    if type(stored.profiles) ~= "table" and stored.scenes ~= nil then
+        -- 1.1 data: the account set becomes "Account Wide".
+        local scenes = type(stored.scenes) == "table" and stored.scenes or Starter().scenes
+        local set = CleanSet({ scenes = scenes, triggers = stored.triggers, wheelPages = stored.wheelPages })
+        SpeakEasyDB.accountKey = AddProfile(set, L.Text.PROFILE_ACCOUNT_WIDE, nil)
+    end
+
+    local name, realm = UnitName("player") or "?", GetRealmName() or "?"
+    local character = type(SpeakEasyCharDB) == "table" and SpeakEasyCharDB or {}
+    SpeakEasyCharDB = {
+        profile = ResolveCharacter(character, name .. "-" .. realm, name, realm),
+        -- 1.1 keys, kept for one release like the account ones.
+        useOwn = character.useOwn, scenes = character.scenes, triggers = character.triggers, wheelPages = character.wheelPages,
+    }
+end
+
+-- input: nothing
+-- output: the active profile's set of scenes, triggers and wheel pages
+-- Returns the profile this character uses.
+function L.Db.Set()
+    return SpeakEasyDB.profiles[SpeakEasyCharDB.profile]
+end
+
+-- input: nothing
+-- output: every profile as { key, name }, sorted by name
+-- Lists the profiles for the Profiles tab.
+function L.Db.Profiles()
+    local list = {}
+    for key, profile in pairs(SpeakEasyDB.profiles) do
+        list[#list + 1] = { key = key, name = profile.name }
+    end
+
+    table.sort(list, function(a, b) return a.name:lower() < b.name:lower() end)
+
+    return list
+end
+
+-- input: nothing
+-- output: the active profile's key and the profile
+-- Names the profile this character uses.
+function L.Db.ActiveProfile()
+    local key = SpeakEasyCharDB.profile
+    return key, SpeakEasyDB.profiles[key]
+end
+
+-- input: a profile name, any case
+-- output: its key, or nil
+-- Looks up a profile by name.
+function L.Db.FindProfile(name)
+    return type(name) == "string" and FindKey(name, false) or nil
+end
+
+-- input: a profile key
+-- output: nothing
+-- Makes a profile this character's active one, starting every scene's rotation afresh.
+function L.Db.UseProfile(key)
+    if not SpeakEasyDB.profiles[key] then
+        return
+    end
+
+    SpeakEasyCharDB.profile = key
+    L.Play.ResetAll()
+    L.Prime.Clear()
+end
+
+-- input: a name
+-- output: the new profile's key, or nil and the reason
+-- Copies the active profile under a new name and switches to it.
+function L.Db.NewProfile(name)
+    local valid, err = L.Db.CheckProfileName(name)
+    if not valid then
+        return nil, err
+    end
+
+    local copy = L.Util.DeepCopy(L.Db.Set())
+    local key = AddProfile(copy, valid, nil)
+    L.Db.UseProfile(key)
+
+    return key
+end
+
+-- input: a profile key and a new name
+-- output: true, or nil and the reason
+-- Renames a profile. Its key, and so every character using it, stays the same.
+function L.Db.RenameProfile(key, name)
+    local profile = SpeakEasyDB.profiles[key]
+    local valid, err = L.Db.CheckProfileName(name, key)
+    if not profile or not valid then
+        return nil, err
+    end
+
+    profile.name = valid
+
+    return true
+end
+
+-- input: a profile key
+-- output: true, or nil and the reason
+-- Deletes a profile other than the active one. A character still pointing at
+-- it falls back to its own profile at its next login.
+function L.Db.DeleteProfile(key)
+    if key == SpeakEasyCharDB.profile then
+        return nil, L.Text.ERR_PROFILE_ACTIVE
+    end
+
+    if not SpeakEasyDB.profiles[key] then
+        return nil
+    end
+
+    SpeakEasyDB.profiles[key] = nil
+
+    return true
 end
 
 -- input: nothing
@@ -357,27 +598,6 @@ end
 -- Returns the settings table.
 function L.Db.Settings()
     return SpeakEasyDB.settings
-end
-
--- input: nothing
--- output: true when this character uses its own set
--- Reports whether the character set is active.
-function L.Db.UsesCharacterSet()
-    return SpeakEasyCharDB.useOwn == true
-end
-
--- input: true to give this character its own set, false for the account set
--- output: nothing
--- Switches sets, copying the account set the first time a character gets its own.
-function L.Db.SetCharacterSet(on)
-    if on and not SpeakEasyCharDB.scenes then
-        SpeakEasyCharDB.scenes = L.Util.DeepCopy(SpeakEasyDB.scenes)
-        SpeakEasyCharDB.triggers = L.Util.DeepCopy(SpeakEasyDB.triggers)
-        SpeakEasyCharDB.wheelPages = L.Util.DeepCopy(SpeakEasyDB.wheelPages)
-    end
-
-    SpeakEasyCharDB.useOwn = on and true or false
-    L.Play.ResetAll()
 end
 
 -- input: a scene id or name, any case

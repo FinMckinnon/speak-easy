@@ -130,43 +130,6 @@ icon:Fire("OnClick")
 Find(SpeakEasyIconPicker.obj, Labelled(L.Text.LABEL_ICON_SEARCH))[1]:Fire("OnEnterPressed", "132147")
 check(L.Db.FindScene("combat").icon == 132147, "an icon id typed in is used")
 
-print("Character set button")
-local function SetButton()
-    return Find(tabs, Shows(L.Db.UsesCharacterSet() and "Scenes and wheel: Aria only" or L.Text.BUTTON_SET_ACCOUNT))[1]
-end
-check(not SetButton(), "the button is not on the Scenes tab")
-tabs:SelectTab("settings")
-check(SetButton() and SetButton().type == "SpeakEasyButton", "the Settings tab's button says the set is shared")
-SetButton():Fire("OnEnter")
-check(GameTooltip.text == L.Text.TOOLTIP_SET_ACCOUNT, "hovering explains the shared set")
-SetButton():Fire("OnLeave")
-L.Db.SetWheelIcon(1, 1, 136243)
-local sharedScenes = #SpeakEasyDB.scenes
-L.Window.Open("scenes")
-Find(Detail(), OfType("Icon"))[1]:Fire("OnClick")
-local staleEditor = L.Editors.Line(L.Db.Set().scenes[1], 1)
-tabs:SelectTab("settings")
-SetButton():Fire("OnClick")
-check(L.Db.UsesCharacterSet() and SetButton() ~= nil, "clicking gives this character its own set, and says so")
-check(_G.SpeakEasyLineEditor == nil and _G.SpeakEasyIconPicker == nil, "editors holding the old set's scenes close")
-check(tabs.selected == "settings", "the Settings tab stays open")
-local mine = assert(L.Db.AddScene("Only Mine"))
-L.Db.SetWheelIcon(1, 1, 135432)
-check(#SpeakEasyDB.scenes == sharedScenes and SpeakEasyDB.wheelPages[1].icons[1] == 136243, "changes stay off the shared set")
-SetButton():Fire("OnEnter")
-check(GameTooltip.text == L.Text.TOOLTIP_SET_CHARACTER, "hovering explains the character set")
-SetButton():Fire("OnLeave")
-SetButton():Fire("OnClick")
-check(not L.Db.UsesCharacterSet() and SetButton() ~= nil and not L.Db.FindScene("Only Mine"),
-    "clicking again goes back to the shared set")
-check(L.Db.WheelPages()[1].icons[1] == 136243, "the shared wheel is as it was")
-SetButton():Fire("OnClick")
-check(L.Db.FindScene("Only Mine") ~= nil and L.Db.WheelPages()[1].icons[1] == 135432, "a character's own set is kept for later")
-tabs:SelectTab("scenes")
-check(#Find(tabs, Shows("Only Mine")) == 1, "the Scenes tab shows the character's own set")
-tabs:SelectTab("settings")
-SetButton():Fire("OnClick")
-L.Db.SetWheelIcon(1, 1, nil)
 tabs:SelectTab("scenes")
 check(#Find(tabs, Shows(L.Text.LABEL_ENABLED)) == 1, "the Scenes tab still builds on the shared set")
 Find(tabs, OfType("SpeakEasyRow"))[3]:Fire("OnClick")
@@ -225,14 +188,14 @@ Find(editor, Shows("Cancel"))[1]:Fire("OnClick")
 check(_G.SpeakEasyLineEditor == nil and combat.lines[1].text == "For {zone}!", "Cancel leaves the line alone")
 
 print("Trigger editor")
-local triggerCount = #SpeakEasyDB.triggers
+local triggerCount = #L.Db.Set().triggers
 local triggerEditor = L.Editors.Trigger(nil)
 Find(triggerEditor, Labelled(L.Text.LABEL_EVENT))[1]:Fire("OnValueChanged", "SPELL_CAST")
 local function SpellBox() return Find(triggerEditor, Labelled(L.Text.LABEL_SPELL))[1] end
 local function SpellRows() return Find(triggerEditor, OfType("SpeakEasyRow")) end
 check(SpellBox() ~= nil and #SpellRows() == 0, "spell box shown for the spell event, list empty")
 Find(triggerEditor, Shows("Save"))[1]:Fire("OnClick")
-check(#SpeakEasyDB.triggers == triggerCount, "spell trigger without a spell not saved")
+check(#L.Db.Set().triggers == triggerCount, "spell trigger without a spell not saved")
 SpellBox():Fire("OnTextChanged", "|cffffffff|Hitem:2287:0|h[Haunch of Meat]|h|r")
 F.Tick()
 check(#SpellRows() == 1 and M.TextOf(SpellRows()[1]) == "Haunch of Meat" and SpellRows()[1].secondary.text == "casts Food",
@@ -249,15 +212,15 @@ SpellRows()[1].actionButtons[1].scripts.OnClick(SpellRows()[1].actionButtons[1])
 F.Tick()
 check(#SpellRows() == 2, "Remove takes an entry off the list")
 Find(triggerEditor, Shows("Save"))[1]:Fire("OnClick")
-local saved = SpeakEasyDB.triggers[#SpeakEasyDB.triggers]
-check(#SpeakEasyDB.triggers == triggerCount + 1 and #saved.options.spells == 2 and saved.options.spells[1].spell == "Fireball" and saved.chance == 30,
+local saved = L.Db.Set().triggers[#L.Db.Set().triggers]
+check(#L.Db.Set().triggers == triggerCount + 1 and #saved.options.spells == 2 and saved.options.spells[1].spell == "Fireball" and saved.chance == 30,
     "trigger saved with its list and defaults")
 check(L.Editors.EventText(saved):find("and 1 more", 1, true) ~= nil, "the trigger row says how many more spells it watches")
 
 print("Triggers tab")
 tabs:SelectTab("triggers")
 local triggerRows = Find(tabs, OfType("SpeakEasyRow"))
-check(#triggerRows == #SpeakEasyDB.triggers and triggerRows[1].secondary.text:find("30%", 1, true), "one row per trigger, detail on the right")
+check(#triggerRows == #L.Db.Set().triggers and triggerRows[1].secondary.text:find("30%", 1, true), "one row per trigger, detail on the right")
 check(#Find(tabs, Shows("Delete")) == 0, "no toolbar Delete; each row has its own")
 local function Act(row, index) local b = row.actionButtons[index]; b.scripts.OnClick(b) end
 check(triggerRows[2].actionButtons[1].label.text == "Edit" and triggerRows[2].actionButtons[2].label.text == "Delete", "each trigger row offers Edit and Delete")
@@ -265,15 +228,15 @@ Act(triggerRows[2], 1)
 check(_G.SpeakEasyTriggerEditor ~= nil, "a row's Edit opens that trigger")
 L.Editors.CloseAll()
 Act(Find(tabs, OfType("SpeakEasyRow"))[2], 2)
-check(#SpeakEasyDB.triggers == triggerCount, "a row's Delete removes that trigger")
+check(#L.Db.Set().triggers == triggerCount, "a row's Delete removes that trigger")
 tabs:SelectTab("scenes")
 
 print("Scenes")
-local sceneCount = #SpeakEasyDB.scenes
+local sceneCount = #L.Db.Set().scenes
 Find(Detail(), Shows("Delete"))[1]:Fire("OnClick")
 check(M.popups[#M.popups].id == "SPEAKEASY_CONFIRM" and M.popups[#M.popups].arg == "Combat", "delete asks first")
 StaticPopupDialogs.SPEAKEASY_CONFIRM.OnAccept()
-check(#SpeakEasyDB.scenes == sceneCount - 1 and not L.Db.FindScene("combat"), "confirmed delete removes the scene")
+check(#L.Db.Set().scenes == sceneCount - 1 and not L.Db.FindScene("combat"), "confirmed delete removes the scene")
 
 Find(tabs, Shows("New scene"))[1]:Fire("OnClick")
 local dialogBox = M.Region("EditBox")

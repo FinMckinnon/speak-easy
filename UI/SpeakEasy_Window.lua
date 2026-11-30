@@ -554,31 +554,6 @@ local function BuildTriggersTab(container)
     end)
 end
 
--- input: a container
--- output: nothing
--- Adds the button that says which set is in use and switches to the other.
-local function BuildSetButton(container)
-    local text = L.Db.UsesCharacterSet() and L.Text.BUTTON_SET_CHARACTER:format(UnitName("player"))
-        or L.Text.BUTTON_SET_ACCOUNT
-    local button = L.UI.Button(container, text, 0.5, function()
-        -- An open editor holds a scene or trigger from the set being left.
-        L.Editors.CloseAll()
-        L.Db.SetCharacterSet(not L.Db.UsesCharacterSet())
-        state.scene, state.line, state.trigger, state.wheelPage = 1, nil, nil, 1
-        GameTooltip:Hide()
-        Refresh()
-    end)
-    button:SetCallback("OnEnter", Safe(function()
-        GameTooltip:SetOwner(button.frame, "ANCHOR_BOTTOM")
-        GameTooltip:SetText(L.Db.UsesCharacterSet() and L.Text.TOOLTIP_SET_CHARACTER or L.Text.TOOLTIP_SET_ACCOUNT,
-            1, 1, 1, 1, true)
-        GameTooltip:Show()
-    end))
-    button:SetCallback("OnLeave", function()
-        GameTooltip:Hide()
-    end)
-end
-
 -- input: the tab container
 -- output: nothing
 -- Fills the tab with hotkeys, then how trigger lines go out, then general options.
@@ -605,8 +580,6 @@ local function BuildSettingsTab(container)
     L.UI.Input(general, L.Text.LABEL_TARGET_FALLBACK, settings.targetFallback, 0.5, function(text)
         settings.targetFallback = strtrim(text)
     end)
-    L.UI.Spacer(general, 0.48)
-    BuildSetButton(general)
 end
 
 -- input: nothing

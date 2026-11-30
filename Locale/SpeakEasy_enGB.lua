@@ -15,6 +15,8 @@ L.Text = {
     NONE = "none",
     NEW_SCENE = "New scene",
     COPY_SUFFIX = "copy",
+    -- Saved as a profile's name, so a translation only renames new ones.
+    PROFILE_ACCOUNT_WIDE = "Account Wide",
     BINDING_SPEAK = "Speak primed line",
     BINDING_WHEEL = "Emote wheel (hold)",
 
@@ -71,8 +73,6 @@ L.Text = {
     BUTTON_PREVIOUS = "Previous",
     BUTTON_NEXT = "Next",
     BUTTON_PREVIEW_WHEEL = "Preview",
-    BUTTON_SET_ACCOUNT = "Scenes and wheel: all characters",
-    BUTTON_SET_CHARACTER = "Scenes and wheel: %s only",
 
     -- Labels
     LABEL_CHANNEL = "Channel",
@@ -122,10 +122,6 @@ L.Text = {
     TOOLTIP_WHEEL_SETTINGS = "Wheel settings",
     TOOLTIP_ICON = "Change the icon",
     TOOLTIP_SLOT_RESET = "Right click to go back to the usual icon",
-    TOOLTIP_SET_ACCOUNT = "Your characters share these scenes, this wheel and these triggers. "
-        .. "Click to give this character its own copy to change.",
-    TOOLTIP_SET_CHARACTER = "This character has its own scenes, wheel and triggers. "
-        .. "Click to go back to the shared ones. Its own are kept for later.",
 
     -- Emote wheel
     WHEEL_PAGE = "Page %d of %d",
@@ -243,6 +239,7 @@ L.Text = {
     MSG_TEST_EMPTY = "That line comes out empty right now.",
     MSG_MUTED = "Triggers muted.",
     MSG_UNMUTED = "Triggers unmuted.",
+    MSG_PROFILE_MISSING = "Your SpeakEasy profile was deleted, so you're on %s now.",
     MSG_WHEEL_EMPTY = "The wheel is empty. Fill its slots in /speakeasy, Wheel tab.",
     MSG_BIND_COMBAT = "Keys cannot be changed in combat.",
     MSG_MACRO_COMBAT = "Buttons cannot be made in combat. Try again after the fight.",
@@ -271,6 +268,9 @@ L.Text = {
     ERR_NAME_EMPTY = "A scene needs a name.",
     ERR_NAME_LONG = "That name is too long.",
     ERR_NAME_TAKEN = "Another scene already has that name.",
+    ERR_PROFILE_EMPTY = "A profile needs a name.",
+    ERR_PROFILE_TAKEN = "Another profile already has that name.",
+    ERR_PROFILE_ACTIVE = "You can't delete the profile you're using.",
     ERR_NO_SPELL = "Add at least one spell or item.",
     ERR_NO_SCENE = "Pick a scene.",
 }
