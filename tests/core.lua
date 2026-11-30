@@ -324,8 +324,9 @@ M.Fire("PLAYER_DEAD")
 keyListener.scripts.OnKeyDown(keyListener, "2")
 check(#M.sent == sentBefore + 1 and L.Prime.Pending() == "hey", "with the setting off, only the Speak key sends")
 check(SpeakEasyPrompt and SpeakEasyPrompt.shown, "with the setting off, the prompt shows")
-SpeakEasyPrompt.scripts.OnClick(SpeakEasyPrompt, "LeftButton")
-check(L.Prime.Pending() == nil and LastSent().text == "hey", "clicking the prompt sends it too")
+local sentAtClick = #M.sent
+SpeakEasyPrompt.scripts.OnClick(SpeakEasyPrompt, "RightButton")
+check(L.Prime.Pending() == nil and #M.sent == sentAtClick, "right clicking the prompt dismisses it without sending")
 SpeakEasyDB.settings.speakOnAnyKey = true
 M.now = M.now + 100
 M.Fire("PLAYER_DEAD")

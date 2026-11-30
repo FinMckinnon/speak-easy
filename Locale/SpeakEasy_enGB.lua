@@ -237,7 +237,7 @@ L.Text = {
     PROMPT_NEW_PROFILE = "Name the new profile. It starts as a copy of the one you're using:",
     PROMPT_RENAME_PROFILE = "Rename the profile:",
     PROMPT_TITLE = "Press %s to speak (%d)",
-    PROMPT_NO_KEY = "the Speak key (unbound) or click here",
+    PROMPT_NO_KEY = "the Speak key (set it on the Hotkeys tab)",
     CONFIRM_DELETE_SCENE = "Delete the scene %s and all its lines?",
     CONFIRM_DELETE_PROFILE = "Delete the profile %s with all its scenes, wheel and triggers?",
 

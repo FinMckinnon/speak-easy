@@ -46,7 +46,9 @@ end
 
 -- input: nothing
 -- output: nothing
--- Builds the movable prompt. Left click speaks, right click dismisses.
+-- Builds the movable prompt. Right click dismisses it. A click can't send the
+-- line: since Retail 12.1.7 a mouse click on an addon frame doesn't count as
+-- the key press chat needs, so only the Speak key sends.
 local function Build()
     prompt = CreateFrame("Button", "SpeakEasyPrompt", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
     prompt:SetSize(340, 56)
@@ -55,7 +57,7 @@ local function Build()
     prompt:SetMovable(true)
     prompt:EnableMouse(true)
     prompt:RegisterForDrag("LeftButton")
-    prompt:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    prompt:RegisterForClicks("RightButtonUp")
 
     -- A plain colour fill, which needs no texture file, so the prompt shows on
     -- every client; the tooltip edge goes round it where backdrops exist.
@@ -87,12 +89,8 @@ local function Build()
         self:StopMovingOrSizing()
         SavePosition()
     end))
-    prompt:SetScript("OnClick", L.Util.Safe(function(_, button)
-        if button == "RightButton" then
-            L.Prime.Clear()
-        else
-            L.Prime.Speak()
-        end
+    prompt:SetScript("OnClick", L.Util.Safe(function()
+        L.Prime.Clear()
     end))
     prompt:SetScript("OnUpdate", L.Util.Safe(Tick))
 end
