@@ -87,7 +87,22 @@ for index = 1, 12 do manyPages[index] = { "greeting" } end
 manyPages[2] = "junk"
 L.Db.Set().wheelPages = manyPages
 L.Db.Load()
-check(#L.Db.Set().wheelPages == 9 and #L.Db.Set().wheelPages[1] == 8 and L.Db.Set().wheelPages[1][2] == "", "wheel pages repaired and capped at 9")
+check(#L.Db.Set().wheelPages == 10 and #L.Db.Set().wheelPages[1] == 8 and L.Db.Set().wheelPages[1][2] == "", "wheel pages repaired and capped at 10")
+check(L.Db.SetWheelPageCount(12) == 10, "the page count stops at 10")
+L.Db.SetWheelPageCount(1)
+
+print("Wheel keys")
+M.bindings = { F = "SPEAKEASY_WHEEL" }
+M.combat = true
+L.Wheel.MoveOldKey()
+check(M.bindings.F == "SPEAKEASY_WHEEL", "the old wheel key waits for combat to end")
+M.combat = false
+M.Fire("PLAYER_REGEN_ENABLED")
+check(M.bindings.F == L.Wheel.BINDING and M.bindingsSaved == 1, "the old wheel key moves to the new binding and is saved")
+L.Db.Settings().pageKeys = { next = "E", ["3"] = "3", bogus = "X", prev = 5 }
+L.Db.Load()
+check(L.Db.Settings().pageKeys.next == "E" and L.Db.Settings().pageKeys["3"] == "3" and L.Db.Settings().pageKeys.bogus == nil and L.Db.Settings().pageKeys.prev == nil, "page keys cleaned on load")
+L.Db.Settings().pageKeys = {}
 
 print("Scene names")
 check(L.Db.AddScene("") == nil and select(2, L.Db.AddScene("combat")) == L.Text.ERR_NAME_TAKEN, "empty and taken names refused")

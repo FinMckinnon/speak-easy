@@ -80,6 +80,41 @@ SetBinding = function(key, action) M.bindings[key] = action end
 SaveBindings = function(set) M.bindingsSaved = set end
 GetCurrentBindingSet = function() return 1 end
 C_Timer = { After = function(_, fn) fn() end }
+-- Secure snippets run as plain Lua, with a handle whose override bindings
+-- land in M.overrides (key to the name of the button it clicks).
+M.overrides = {}
+SecureHandlerWrapScript = function(frame, script, header, preBody)
+    -- An empty environment, like the restricted one: no addon tables or globals.
+    local snippet = assert(load("local self, button, down = ...\n" .. preBody, "snippet", "t", {}))
+    frame.attributes = {}
+    function frame:SetAttribute(name, value)
+        assert(not M.combat, "ADDON_ACTION_BLOCKED: SetAttribute in combat")
+        self.attributes[name] = value
+    end
+    function frame:GetAttribute(name) return self.attributes[name] end
+    local handle = {
+        GetAttribute = function(_, name) return frame.attributes[name] end,
+        SetBindingClick = function(_, _, key, name) M.overrides[key] = name end,
+        ClearBindings = function() wipe(M.overrides) end,
+    }
+    M.secureOwner = frame
+    local original = frame:GetScript(script)
+    frame:SetScript(script, function(self, button, down)
+        snippet(handle, button, down)
+        if original then original(self, button, down) end
+    end)
+end
+ClearOverrideBindings = function(owner)
+    assert(not M.combat, "ADDON_ACTION_BLOCKED: ClearOverrideBindings in combat")
+    if owner == M.secureOwner then wipe(M.overrides) end
+end
+-- input: a key name
+-- output: nothing
+-- Presses a key the way the game would while an override binding holds it.
+function M.PressOverride(key)
+    local name = M.overrides[key]
+    if name then _G[name].scripts.OnClick(_G[name], "LeftButton", true) end
+end
 GetTime = function() return M.now end
 wipe = function(t) for k in pairs(t) do t[k] = nil end return t end
 strtrim = function(s) return (s:gsub("^%s+", ""):gsub("%s+$", "")) end

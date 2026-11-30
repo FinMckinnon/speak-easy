@@ -9,7 +9,9 @@ L.Db.MAX_LINE = 255
 L.Db.MAX_NAME = 32
 L.Db.DEFAULT_ICON = 134400
 L.Db.WHEEL_SLOTS = 8
-L.Db.MAX_WHEEL_PAGES = 9
+L.Db.MAX_WHEEL_PAGES = 10
+-- Names of the keys that turn the wheel's pages while it is held.
+L.Db.PAGE_KEYS = { "prev", "next", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10" }
 L.Db.MAX_TRIGGER_SPELLS = 50
 -- A wheel slot holding an emote rather than a scene: "emote:DANCE".
 L.Db.EMOTE_SLOT = "emote:"
@@ -29,6 +31,8 @@ local SETTINGS_DEFAULT = {
     globalTriggerGap = 10,
     targetFallback = "friend",
     minimapAngle = 225,
+    -- Keys that turn the wheel's pages while it is held, by name: "1" to "10", "prev", "next".
+    pageKeys = {},
     window = {},
     prompt = {},
 }
@@ -47,6 +51,7 @@ end
 
 local VALID_CHANNEL = SetOf(L.Db.CHANNELS)
 local VALID_EVENT = SetOf(L.Db.EVENTS)
+local VALID_PAGE_KEY = SetOf(L.Db.PAGE_KEYS)
 
 -- input: nothing
 -- output: the starter scenes and triggers
@@ -322,6 +327,14 @@ local function CleanSettings(stored)
     settings.primeTimeout = Number(settings.primeTimeout, 3, 60, 8)
     settings.globalTriggerGap = Number(settings.globalTriggerGap, 0, 300, 10)
     settings.wheelScale = Number(settings.wheelScale, 0.5, 2, 1)
+
+    local pageKeys = {}
+    for name, key in pairs(settings.pageKeys) do
+        if VALID_PAGE_KEY[name] and type(key) == "string" and key ~= "" then
+            pageKeys[name] = Text(key, 32)
+        end
+    end
+    settings.pageKeys = pageKeys
 
     return settings
 end

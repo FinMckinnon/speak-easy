@@ -19,6 +19,7 @@ L.Text = {
     PROFILE_ACCOUNT_WIDE = "Account Wide",
     BINDING_SPEAK = "Speak primed line",
     BINDING_WHEEL = "Emote wheel (hold)",
+    BINDING_WHEEL_OLD = "Emote wheel (hold, old key from 1.1)",
 
     -- Tabs
     TAB_SCENES = "Scenes",
@@ -251,6 +252,7 @@ L.Text = {
     MSG_MUTED = "Triggers muted.",
     MSG_UNMUTED = "Triggers unmuted.",
     MSG_PROFILE_MISSING = "Your SpeakEasy profile was deleted, so you're on %s now.",
+    MSG_NO_PAGE = "Page %d doesn't exist yet.",
     MSG_WHEEL_EMPTY = "The wheel is empty. Fill its slots in /speakeasy, Wheel tab.",
     MSG_BIND_COMBAT = "Keys cannot be changed in combat.",
     MSG_MACRO_COMBAT = "Buttons cannot be made in combat. Try again after the fight.",

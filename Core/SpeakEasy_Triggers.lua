@@ -215,6 +215,8 @@ local function HandlePlayerLogin()
     L.Window.CreateMinimapButton()
     L.Prime.ListenForKeys()
     L.Macro.UpdateAll()
+    L.Wheel.ApplyPageKeys()
+    L.Wheel.MoveOldKey()
     if not itemsWatched then
         itemsWatched = true
         L.Compat.WatchItemUse(L.Util.Safe(RememberItem))
@@ -226,6 +228,9 @@ end
 -- Makes the queued macro renames and fires leave combat triggers.
 local function HandleRegenEnabled()
     L.Macro.Flush()
+    L.Wheel.ReturnPageKeys()
+    L.Wheel.ApplyPageKeys()
+    L.Wheel.MoveOldKey()
     -- After a /reload in combat, the key listener waits until now.
     L.Prime.ListenForKeys()
     L.Triggers.Fire("LEAVE_COMBAT")
@@ -311,6 +316,8 @@ local handlers = {
     UNIT_AURA = HandleUnitAura,
     PLAYER_UPDATE_RESTING = HandleUpdateResting,
     PLAYER_TARGET_CHANGED = HandleTargetChanged,
+    -- A new wheel key from the game's Key Bindings may clash with a page key.
+    UPDATE_BINDINGS = function() L.Wheel.ApplyPageKeys() end,
 }
 
 -- Unit events only for the player, where the client supports filtering them.

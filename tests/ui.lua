@@ -418,6 +418,51 @@ local chatAt = #M.chat
 SpeakEasy_Wheel("down")
 check(not L.Wheel.IsOpen() and M.chat[chatAt + 1]:find("The wheel is empty", 1, true), "empty wheel explains itself")
 
+print("Wheel page keys")
+L.Db.SetWheelPageCount(3)
+for page = 1, 3 do L.Db.SetWheelSlot(page, 1, "hail") end
+L.Db.Settings().pageKeys = { next = "E", prev = "Q", ["2"] = "2", ["7"] = "7" }
+M.combat = true
+check(not L.Wheel.ApplyPageKeys(), "page keys can't be applied in combat")
+M.combat = false
+check(L.Wheel.ApplyPageKeys(), "page keys applied out of combat")
+local wheelButton = SpeakEasyWheelButton
+M.combat = true
+wheelButton.scripts.OnClick(wheelButton, "LeftButton", true)
+check(L.Wheel.IsOpen() and M.overrides.E == "SpeakEasyPageNext" and M.overrides.Q == "SpeakEasyPagePrev" and M.overrides["2"] == "SpeakEasyPage2", "holding the wheel key lends it the page keys, in combat too")
+local wasOn = SpeakEasyWheel.page.text
+M.PressOverride("E")
+check(SpeakEasyWheel.page.text ~= wasOn, "next page key turns the page")
+M.PressOverride("2")
+check(SpeakEasyWheel.page.text == "Page 2 of 3", "page 2 key jumps to page 2")
+M.PressOverride("Q")
+check(SpeakEasyWheel.page.text == "Page 1 of 3", "previous page key turns back")
+M.PressOverride("Q")
+check(SpeakEasyWheel.page.text == "Page 1 of 3", "and stops at the first page")
+chatAt = #M.chat
+M.PressOverride("7")
+check(SpeakEasyWheel.page.text == "Page 1 of 3" and M.chat[chatAt + 1]:find("Page 7 doesn't exist yet.", 1, true), "a page that doesn't exist says so and stays put")
+M.now = M.now + 10
+wheelButton.scripts.OnClick(wheelButton, "LeftButton", false)
+check(not L.Wheel.IsOpen() and next(M.overrides) == nil, "letting go plays and hands the keys back")
+M.combat = false
+chatAt = #M.chat
+SpeakEasyPageNext.scripts.OnClick(SpeakEasyPageNext, "LeftButton", true)
+SpeakEasyPage2.scripts.OnClick(SpeakEasyPage2, "LeftButton", true)
+check(not L.Wheel.IsOpen() and #M.chat == chatAt, "page keys do nothing with the wheel shut")
+wheelButton.scripts.OnClick(wheelButton, "LeftButton", true)
+SpeakEasyWheel:Hide()
+check(next(M.overrides) == nil, "if the key up goes missing, closing the wheel out of combat hands the keys back")
+M.bindings = { E = L.Wheel.BINDING }
+M.Fire("UPDATE_BINDINGS")
+wheelButton.scripts.OnClick(wheelButton, "LeftButton", true)
+check(M.overrides.E == nil and M.overrides.Q == "SpeakEasyPagePrev", "a page key that is also the wheel key is left alone")
+wheelButton.scripts.OnClick(wheelButton, "LeftButton", false)
+M.bindings = {}
+L.Db.Settings().pageKeys = {}
+L.Wheel.ApplyPageKeys()
+L.Db.SetWheelPageCount(2)
+
 print("Wheel tab")
 tabs:SelectTab("wheel")
 local pageSlider = Find(tabs, function(w) return w.type == "Slider" and w.label.text == L.Text.LABEL_WHEEL_PAGES end)[1]
@@ -521,9 +566,9 @@ print("Key pickers")
 tabs:SelectTab("settings")
 local keyPicker = Find(tabs, function(w) return w.type == "Keybinding" and w.label.text == L.Text.BINDING_WHEEL end)[1]
 keyPicker:Fire("OnKeyChanged", "F")
-check(M.bindings.F == "SPEAKEASY_WHEEL" and M.bindingsSaved == 1, "wheel key set and saved")
+check(M.bindings.F == L.Wheel.BINDING and M.bindingsSaved == 1, "wheel key set and saved")
 keyPicker:Fire("OnKeyChanged", "G")
-check(M.bindings.G == "SPEAKEASY_WHEEL" and M.bindings.F == nil, "new key replaces the old one")
+check(M.bindings.G == L.Wheel.BINDING and M.bindings.F == nil, "new key replaces the old one")
 M.combat = true
 keyPicker:Fire("OnKeyChanged", "H")
 check(M.bindings.H == nil, "keys not changed in combat")

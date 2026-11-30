@@ -449,7 +449,7 @@ local function BuildWheelTab(container)
 
     local wheel = L.UI.Section(scroll, L.Text.HEADING_WHEEL, L.Text.HINT_WHEEL)
     -- Narrow key and Preview, with gaps, so the two sliders have room.
-    L.UI.BindingPicker(wheel, L.Text.BINDING_WHEEL, "SPEAKEASY_WHEEL", 0.2)
+    L.UI.BindingPicker(wheel, L.Text.BINDING_WHEEL, L.Wheel.BINDING, 0.2)
     L.UI.Spacer(wheel, 0.04)
     L.UI.Range(wheel, L.Text.LABEL_WHEEL_PAGES, 1, L.Db.MAX_WHEEL_PAGES, 1, #pages, 0.27, function(count)
         L.Db.SetWheelPageCount(count)
@@ -656,7 +656,7 @@ local function BuildSettingsTab(container)
     local settings = L.Db.Settings()
 
     local hotkeys = L.UI.Section(scroll, L.Text.HEADING_HOTKEYS, L.Text.CAPTION_HOTKEYS)
-    L.UI.BindingPicker(hotkeys, L.Text.BINDING_WHEEL, "SPEAKEASY_WHEEL", 0.5)
+    L.UI.BindingPicker(hotkeys, L.Text.BINDING_WHEEL, L.Wheel.BINDING, 0.5)
     L.UI.BindingPicker(hotkeys, L.Text.BINDING_SPEAK, "SPEAKEASY_SPEAK", 0.5)
 
     -- Limits that apply to every trigger, whatever its channel.
