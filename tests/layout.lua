@@ -310,6 +310,9 @@ tabs:SelectTab("triggers")
 View("Triggers tab", window)
 tabs:SelectTab("settings")
 View("Settings tab", window)
+L.Db.NewProfile("A Profile With A Long Name Here")
+tabs:SelectTab("profiles")
+View("Profiles tab", window)
 check(not SpeakEasyDragButton.shown, "no drag button away from the Scenes tab")
 -- Back to scenes after the other tabs, so AceGUI hands out reused widgets,
 -- and on another scene, as a player clicking around would.

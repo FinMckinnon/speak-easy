@@ -25,6 +25,7 @@ L.Text = {
     TAB_TRIGGERS = "Triggers",
     TAB_SETTINGS = "Settings",
     TAB_WHEEL = "Emote Wheel",
+    TAB_PROFILES = "Profiles",
 
     -- Headings and titles
     HEADING_WHEEL = "Emote wheel",
@@ -37,6 +38,7 @@ L.Text = {
     HEADING_TRIGGER_LINES = "Say and Yell from triggers",
     HEADING_ALL_TRIGGERS = "All triggers",
     HEADING_GENERAL = "General",
+    HEADING_PROFILES = "Profiles",
     TITLE_ICON = "Icon: %s",
     TITLE_NEW_LINE = "New line: %s",
     TITLE_EDIT_LINE = "Edit line: %s",
@@ -49,6 +51,7 @@ L.Text = {
     CAPTION_TRIGGER_LINES = "Outside instances the game only lets Say and Yell go out from a key press. "
         .. "So when a trigger plays a scene on Say or Yell there, its line waits for one. Emote, "
         .. "Party, Raid and Instance lines, and anything inside an instance, go out straight away.",
+    CAPTION_PROFILES = "Scenes, wheel and triggers. Pick one for this character, or copy it into a new one.",
     CAPTION_HOTKEYS = "Also under the game's Key Bindings, AddOns.",
 
     -- Descriptions
@@ -73,6 +76,11 @@ L.Text = {
     BUTTON_PREVIOUS = "Previous",
     BUTTON_NEXT = "Next",
     BUTTON_PREVIEW_WHEEL = "Preview",
+    BUTTON_USE_PROFILE = "Use this profile",
+    BUTTON_NEW_PROFILE = "New profile...",
+    BUTTON_RENAME_PROFILE = "Rename...",
+    BUTTON_DELETE_PROFILE = "Delete...",
+    PROFILE_ACTIVE = "(active)",
 
     -- Labels
     LABEL_CHANNEL = "Channel",
@@ -225,9 +233,12 @@ L.Text = {
     -- Prompts and popups
     PROMPT_NEW_SCENE = "Name the new scene:",
     PROMPT_RENAME_SCENE = "Rename the scene:",
+    PROMPT_NEW_PROFILE = "Name the new profile. It starts as a copy of the one you're using:",
+    PROMPT_RENAME_PROFILE = "Rename the profile:",
     PROMPT_TITLE = "Press %s to speak (%d)",
     PROMPT_NO_KEY = "the Speak key (unbound) or click here",
     CONFIRM_DELETE_SCENE = "Delete the scene %s and all its lines?",
+    CONFIRM_DELETE_PROFILE = "Delete the profile %s with all its scenes, wheel and triggers?",
 
     -- Chat messages
     MSG_ERROR = "something went wrong, and was skipped:",

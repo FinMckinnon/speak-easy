@@ -24,6 +24,8 @@ local ROW_ACTIONS = { { "edit", L.Text.BUTTON_EDIT }, { "delete", L.Text.BUTTON_
 -- they take a third, so three fit on a row and a fourth icon can't.
 local SLOT_PICKER_WIDTH = 0.29
 local SLOT_ICON_WIDTH = 0.04
+-- Room for about seven profiles before the list scrolls.
+local PROFILE_LIST_HEIGHT = 220
 
 local window, tabs, dragLabel, dragButton, minimapButton
 local state = { scene = 1, tab = "wheel" }
@@ -554,6 +556,97 @@ local function BuildTriggersTab(container)
     end)
 end
 
+-- input: nothing
+-- output: nothing
+-- Starts the window afresh on a newly active profile. An open editor holds a
+-- scene or trigger from the profile being left, so it closes.
+local function ProfileChanged()
+    L.Editors.CloseAll()
+    state.scene, state.line, state.trigger, state.wheelPage = 1, nil, nil, 1
+    Refresh()
+end
+
+-- input: the result of a profile change: a value, or nil and the reason
+-- output: true when it worked
+-- Prints the reason a profile change was refused.
+local function Done(result, err)
+    if not result then
+        L.Util.Print(err, "error")
+    end
+
+    return result ~= nil
+end
+
+-- input: the tab container
+-- output: nothing
+-- Fills the tab with the profile list beside what can be done to the selected profile.
+local function BuildProfilesTab(container)
+    container:SetLayout("Fill")
+    local scroll = L.UI.Scroll(container)
+    local activeKey = L.Db.ActiveProfile()
+    if not SpeakEasyDB.profiles[state.profile] then
+        state.profile = activeKey
+    end
+
+    local box = L.UI.Section(scroll, L.Text.HEADING_PROFILES, L.Text.CAPTION_PROFILES)
+    local list = L.UI.ScrollList(box, PROFILE_LIST_HEIGHT, 0.6)
+    local rows, profiles = {}, L.Db.Profiles()
+    local buttons
+
+    for index, profile in ipairs(profiles) do
+        local row = L.UI.Row(list, L.Util.Escape(profile.name), function()
+            state.profile = profile.key
+            Select(rows, index)
+            buttons.use:SetDisabled(profile.key == activeKey)
+            buttons.delete:SetDisabled(profile.key == activeKey)
+        end)
+        row:SetSecondary(profile.key == activeKey and L.Text.PROFILE_ACTIVE or "")
+        row:SetSelected(profile.key == state.profile)
+        rows[index] = row
+    end
+
+    L.UI.Spacer(box, 0.03)
+    -- As tall as the list, so Flow doesn't centre the buttons beside it.
+    local column = L.UI.Group(box, 0.35)
+    column:SetAutoAdjustHeight(false)
+    column:SetHeight(PROFILE_LIST_HEIGHT)
+    buttons = {}
+    buttons.use = L.UI.Button(column, L.Text.BUTTON_USE_PROFILE, nil, function()
+        L.Db.UseProfile(state.profile)
+        ProfileChanged()
+    end, "primary")
+    buttons.new = L.UI.Button(column, L.Text.BUTTON_NEW_PROFILE, nil, function()
+        L.UI.Prompt(L.Text.PROMPT_NEW_PROFILE, "", function(name)
+            local key, err = L.Db.NewProfile(name)
+            if Done(key, err) then
+                state.profile = key
+                ProfileChanged()
+            end
+        end)
+    end)
+    buttons.rename = L.UI.Button(column, L.Text.BUTTON_RENAME_PROFILE, nil, function()
+        local key = state.profile
+        L.UI.Prompt(L.Text.PROMPT_RENAME_PROFILE, SpeakEasyDB.profiles[key].name, function(name)
+            -- Deleted while the prompt was open: nothing left to rename.
+            if SpeakEasyDB.profiles[key] then
+                Done(L.Db.RenameProfile(key, name))
+            end
+            Refresh()
+        end)
+    end)
+    buttons.delete = L.UI.Button(column, L.Text.BUTTON_DELETE_PROFILE, nil, function()
+        local key = state.profile
+        L.UI.Confirm(L.Text.CONFIRM_DELETE_PROFILE, L.Util.Escape(SpeakEasyDB.profiles[key].name), function()
+            if Done(L.Db.DeleteProfile(key)) then
+                state.profile = L.Db.ActiveProfile()
+                Refresh()
+            end
+        end)
+    end, "danger")
+    buttons.use:SetDisabled(state.profile == activeKey)
+    buttons.delete:SetDisabled(state.profile == activeKey)
+end
+
 -- input: the tab container
 -- output: nothing
 -- Fills the tab with hotkeys, then how trigger lines go out, then general options.
@@ -674,8 +767,13 @@ function L.Window.Open(tab)
         { text = L.Text.TAB_SCENES, value = "scenes" },
         { text = L.Text.TAB_TRIGGERS, value = "triggers" },
         { text = L.Text.TAB_SETTINGS, value = "settings" },
+        { text = L.Text.TAB_PROFILES, value = "profiles" },
     })
     tabs:SetCallback("OnGroupSelected", Safe(function(container, _, tab)
+        -- Coming to Profiles from another tab starts on the active profile.
+        if tab == "profiles" and state.tab ~= "profiles" then
+            state.profile = nil
+        end
         state.tab = tab
         dragLabel = nil
         container:ReleaseChildren()
@@ -684,6 +782,8 @@ function L.Window.Open(tab)
             BuildTriggersTab(container)
         elseif tab == "settings" then
             BuildSettingsTab(container)
+        elseif tab == "profiles" then
+            BuildProfilesTab(container)
         elseif tab == "wheel" then
             BuildWheelTab(container)
         else
