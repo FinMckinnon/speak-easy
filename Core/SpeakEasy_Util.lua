@@ -116,7 +116,7 @@ end
 -- Trigger events and variables this client cannot support, when it keeps
 -- secret values. Feature checked rather than keyed on the game version, so a
 -- patch that adds or lifts a restriction needs no new release.
--- ponytail: assumes secret values mean secret health; probe UnitHealth if
+-- Assumes secret values mean secret health; probe UnitHealth if
 -- Blizzard ever splits the two.
 local SECRET_CLIENT_LIMITS = { LOW_HEALTH = true, healthPercent = true }
 local NO_LIMITS = {}
@@ -278,7 +278,7 @@ end
 -- names, while every spell has a name and an icon, so reading the client's
 -- spell list gives most icons a readable name to show and search. Built a few
 -- milliseconds per frame, the first time the icon picker opens.
--- ponytail: icons no spell uses stay nameless; ship a listfile if that matters.
+-- Icons no spell uses stay nameless; ship a listfile if that matters.
 L.Compat.SPELL_SCAN_MAX = (WOW_PROJECT_ID and WOW_PROJECT_MAINLINE and WOW_PROJECT_ID == WOW_PROJECT_MAINLINE)
     and 1500000 or 600000
 -- Milliseconds of each frame spent reading spell names: a little in the

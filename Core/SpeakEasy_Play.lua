@@ -246,7 +246,7 @@ end
 -- Sends at most one chat message and one emote.
 function L.Play.Send(text, emote, channel)
     -- Emote before the line, so the body language leads the words.
-    -- ponytail: one fixed order; add a setting if players ask for "after".
+    -- One fixed order; add a setting if players ask for "after".
     if emote then
         L.Compat.DoEmote(emote)
     end

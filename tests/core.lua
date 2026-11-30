@@ -441,7 +441,7 @@ M.now = M.now + 100
 M.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "guid", 433)
 check(LastSent().text == "Mmm, .", "{itemName} is blank when no item use was seen recently")
 
--- A trigger switched from an item to eat or drink, as saved before the fix.
+-- A trigger switched from an item to eat or drink, with its item still saved.
 L.Db.Set().triggers = { { event = "EAT_DRINK", sceneId = "meal", chance = 100, cooldown = 0, enabled = true,
     options = { spell = "Food", item = "Leg Meat" } } }
 L.Db.Load()

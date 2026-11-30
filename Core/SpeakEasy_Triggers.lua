@@ -239,7 +239,7 @@ end
 -- Spells that eating and drinking cast: Food, Drink, Food & Drink, and
 -- Refreshment for conjured food. Their names are read from the client, so they
 -- match in every language.
--- ponytail: a fixed list of ids; add one here if some food casts another spell.
+-- A fixed list of ids; add one here if some food casts another spell.
 local EAT_DRINK_SPELLS = { 433, 430, 22734, 192002, 167152 }
 local eatDrinkNames
 

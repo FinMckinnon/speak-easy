@@ -56,7 +56,7 @@ local Refresh = L.Window.Refresh
 -- input: the tab's container and the pixels taken by everything around the list
 -- output: the list height that fills the rest of the tab
 -- Works out how tall a list can be, keeping a small minimum.
--- ponytail: worked out on each redraw, so a resize applies on the next click.
+-- Worked out on each redraw, so a resize applies on the next click.
 local function ListHeight(container, chrome)
     return math.max(78, L.UI.ContentHeight(container) - chrome)
 end
@@ -792,7 +792,7 @@ end
 -- output: nothing
 -- Opens the window, or brings it to that tab when it is already open.
 function L.Window.Open(tab)
-    -- The 1.1 Settings tab became Profiles.
+    -- "settings" opens Profiles, for anything still asking for the old tab.
     if tab == "settings" then
         tab = "profiles"
     end
