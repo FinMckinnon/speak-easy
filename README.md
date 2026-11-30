@@ -44,7 +44,7 @@ Yes. Make a scene with one line, set its channel to Party, Raid, Instance or Aut
 
 ### Can my character speak automatically in combat?
 
-Yes, with triggers. Emote, party, raid and instance lines go out straight away. Outside instances, the game only lets Say and Yell go out from a key press, so those lines wait and go out with your next key press, usually your next ability. If you'd rather choose when they go out, switch to a Speak key on the Hotkeys tab.
+Yes, with triggers. Party, raid and instance lines go out straight away. Outside instances, the game only lets Say, Yell and Emote go out from a key press, so those lines wait and go out with your next key press, usually your next ability. If you'd rather choose when they go out, switch to a Speak key on the Hotkeys tab.
 
 ### Why didn't my trigger say anything?
 

@@ -252,10 +252,15 @@ function L.Play.Send(text, emote, channel)
     end
 
     if text ~= "" then
-        -- The server rejects a message holding a stray escape code.
-        text = text:gsub("|", "")
+        -- The server rejects a lone | as a broken escape code, so every pipe
+        -- goes out as ||, the way the chat box sends one.
+        text = L.Util.Escape(text)
         if #text > L.Db.MAX_LINE then
             text = L.Util.Cut(text, L.Db.MAX_LINE)
+            -- A cut between the two halves of || leaves a lone one at the end.
+            if #text:match("|*$") % 2 == 1 then
+                text = text:sub(1, -2)
+            end
             L.Util.Print(L.Text.MSG_TRIMMED)
         end
 
@@ -273,6 +278,9 @@ local function Notice(scene, message)
         L.Util.Print(message:format(scene.name))
     end
 end
+
+-- Chat types a trigger can only send from a key press outside instances.
+local PRIMED_CHANNELS = { SAY = true, YELL = true, EMOTE = true }
 
 -- input: a scene, a context table, and whether a trigger rather than a key press asked
 -- output: true when a line was sent or primed, and why: "sent", "primed",
@@ -306,7 +314,8 @@ function L.Play.Scene(scene, context, fromTrigger)
     lastPlayed[scene.id] = now
     local channel = L.Play.Channel(scene.channel)
 
-    if fromTrigger and text ~= "" and (channel == "SAY" or channel == "YELL") and not IsInInstance() then
+    -- Since Retail 12.1.7 Emote needs a key press outdoors too, as Say and Yell do.
+    if fromTrigger and text ~= "" and PRIMED_CHANNELS[channel] and not IsInInstance() then
         L.Prime.Set(text, emote, channel)
         return true, "primed"
     end

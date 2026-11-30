@@ -57,14 +57,18 @@ local function Build()
     prompt:RegisterForDrag("LeftButton")
     prompt:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 
+    -- A plain colour fill, which needs no texture file, so the prompt shows on
+    -- every client; the tooltip edge goes round it where backdrops exist.
+    local background = prompt:CreateTexture(nil, "BACKGROUND")
+    background:SetPoint("TOPLEFT", 4, -4)
+    background:SetPoint("BOTTOMRIGHT", -4, 4)
+    background:SetColorTexture(0, 0, 0, 0.85)
+
     if prompt.SetBackdrop then
         prompt:SetBackdrop({
-            bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
             edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
             edgeSize = 16,
-            insets = { left = 4, right = 4, top = 4, bottom = 4 },
         })
-        prompt:SetBackdropColor(0, 0, 0, 0.85)
     end
 
     prompt.title = prompt:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")

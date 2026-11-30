@@ -12,7 +12,7 @@ SpeakEasy (working name) lets a roleplayer write pools of lines grouped into sce
 - One button per scene, dragged straight onto the action bar
 - Automatic triggers on game events (combat start, low health) that play a scene for you
 - Varied output: smart rotation, optional emote, variables inserted from a picker
-- Stay inside Blizzard rules: Say and Yell only ever go out on a key press
+- Stay inside Blizzard rules: Say, Yell and Emote only ever go out on a key press outdoors
 - Never crash: any error is caught, reported once in chat, and the rest of the addon keeps working
 
 **Non goals for v1**
@@ -111,7 +111,7 @@ Result: no line repeats back to back, and every line is used once per cycle.
 - FR19: A Triggers tab lists event triggers. Each maps one event to one scene, with a chance % (default 30%), its own cooldown (default 60 s) and an enabled toggle.
 - FR20: v1 events: enter combat, leave combat, low health (threshold %, default 30%), death, cast a named spell, mount up, enter a rest area (inn or city), target an NPC.
 - FR21: Channels Emote, Party, Raid and Instance are sent immediately when a trigger fires.
-- FR22: Say and Yell are sent immediately only inside instances. Elsewhere the line is primed: a small prompt shows the line and the next press of the Speak keybind sends it. A primed line expires after 8 seconds (adjustable).
+- FR22: Say, Yell and Emote are sent immediately only inside instances. Elsewhere the line is primed: a small prompt shows the line and the next press of the Speak keybind sends it. A primed line expires after 8 seconds (adjustable).
 - FR23: A global mute toggle (slash command and minimap right click) pauses all triggers, e.g. during raids.
 - FR24: Only one trigger line per 10 seconds across all triggers, so a busy fight can't chain several lines.
 
@@ -183,7 +183,7 @@ The selected scene's settings sit above its lines; the draggable button (bottom 
 
 | Constraint | Impact | Decision |
 | --- | --- | --- |
-| Say and Yell need a hardware event outside instances (Retail since 8.2.5, Classic Era since 1.15.9) | Triggers cannot send them automatically in the open world | Button presses send directly. Triggers send Emote and group channels directly and prime Say and Yell lines for the Speak keybind (FR22) |
+| Say and Yell need a hardware event outside instances (Retail since 8.2.5, Classic Era since 1.15.9), and Emote too since Retail 12.1.7 | Triggers cannot send them automatically in the open world | Button presses send directly. Triggers send group channels directly and prime Say, Yell and Emote lines for the Speak keybind (FR22) |
 | `CreateMacro` and `EditMacro` are blocked in combat | Can't make or rename buttons mid fight | Macro body is only `/speakeasy <scene>`, so editing lines never touches the macro. Queue renames until `PLAYER_REGEN_ENABLED` |
 | Macro slots are limited (shared account pool plus per character pool) | Many scenes could fill them | Create macros only on drag, reuse existing ones by name, show the fallback from FR17 |
 | 255 character chat limit | Long lines fail once variables expand | Enforce in editor, check again after substitution and trim with a warning |

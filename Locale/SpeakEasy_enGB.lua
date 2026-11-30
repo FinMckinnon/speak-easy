@@ -97,7 +97,7 @@ L.Text = {
     LABEL_CHANCE = "Chance (%)",
     LABEL_TRIGGER_COOLDOWN = "Cooldown (seconds)",
     LABEL_MUTE = "Mute all triggers",
-    LABEL_PRIMED_MODE = "Send Say and Yell lines from triggers with",
+    LABEL_PRIMED_MODE = "Send Say, Yell and Emote lines from triggers with",
     OPTION_SPEAK_KEY = "The Speak key",
     OPTION_ANY_KEY = "The next key you press",
     LABEL_PRIME_TIMEOUT = "A waiting line is dropped after (seconds)",
@@ -114,7 +114,7 @@ L.Text = {
     HINT_ALL_DISABLED = "Every line is off, so this scene says nothing.",
     HINT_ONE_LINE = "Add a second line to enable rotation.",
     HINT_TRIGGERS = "Triggers play a scene when something happens. Outside instances the game "
-        .. "only allows Say and Yell from a key press, so those lines go out with your next key "
+        .. "only allows Say, Yell and Emote from a key press, so those lines go out with your next key "
         .. "press (see Hotkeys).",
     HINT_NO_TRIGGERS = "No triggers yet.",
     HINT_TEST = "Prints to your chat only",
@@ -274,7 +274,7 @@ L.Text = {
     DEBUG_WHY_off = "the scene is turned off",
     DEBUG_WHY_cooldown = "the scene's own cooldown is running",
     DEBUG_WHY_nolines = "it has no lines that come out with text",
-    DEBUG_PRIMED = "%s: chosen. Say and Yell outside instances wait for your next key press.",
+    DEBUG_PRIMED = "%s: chosen. Say, Yell and Emote outside instances wait for your next key press.",
     DEBUG_SENT = "%s: played.",
 
     -- Errors

@@ -61,10 +61,11 @@ function L.Util.Cut(text, limit)
 end
 
 -- input: user text
--- output: the text with every | doubled
--- Shows text as typed, since a lone | starts an escape code in a font string.
+-- output: the text with every lone | doubled
+-- Shows text as typed, since a lone | starts an escape code. Edit boxes already
+-- hand typed pipes back as ||, so a pair is left as it is rather than doubled again.
 function L.Util.Escape(text)
-    return (tostring(text or ""):gsub("|", "||"))
+    return (tostring(text or ""):gsub("||", "\1"):gsub("|", "||"):gsub("\1", "||"))
 end
 
 local lastErrors = {}

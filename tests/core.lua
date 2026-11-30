@@ -217,7 +217,14 @@ Press("long")
 check(#LastSent().text == 255 and ChatHas("cut short", chatBefore + 1), "a line over 255 once filled in is cut with a warning")
 NewScene("Pipe", { "a|b" })
 Press("pipe")
-check(LastSent().text == "ab", "stray | removed before sending")
+check(LastSent().text == "a||b", "a lone | goes out escaped as ||")
+NewScene("Pet", { "|| Shael'dorin stretches." }, { channel = "EMOTE" })
+Press("pet")
+check(LastSent().text == "|| Shael'dorin stretches." and LastSent().channel == "EMOTE", "a pipe typed in the editor (||) is sent as it is, not doubled")
+NewScene("Edge", { string.rep("x", 254) .. "||" })
+Press("edge")
+check(#LastSent().text == 254 and not LastSent().text:find("|", 1, true), "a cut never leaves half of a ||")
+check(L.Util.Escape("a|b||c") == "a||b||c", "showing text doubles lone pipes only")
 
 local auto = NewScene("Auto", { "x" }, { channel = "AUTO" })
 M.raid = true; Press("auto")
@@ -250,17 +257,30 @@ local function Triggers(list)
     end
     M.now = M.now + 100
 end
-NewScene("Growl", { "grr" }, { channel = "EMOTE", cooldown = 0 })
+NewScene("Growl", { "grr" }, { channel = "PARTY", cooldown = 0 })
 NewScene("Shout", { "hey" }, { channel = "SAY", cooldown = 0 })
 SpeakEasyDB.settings.triggersMuted = false
 
 Triggers({ { event = "ENTER_COMBAT", sceneId = "growl" } })
 sentBefore = #M.sent
 M.Fire("PLAYER_REGEN_DISABLED")
-check(#M.sent == sentBefore + 1 and LastSent().channel == "EMOTE", "emote channel sent straight from a trigger")
+check(#M.sent == sentBefore + 1 and LastSent().channel == "PARTY", "party channel sent straight from a trigger")
 M.now = M.now + 5
 M.Fire("PLAYER_REGEN_DISABLED")
 check(#M.sent == sentBefore + 1, "global gap holds back a second trigger line")
+NewScene("Purr", { "purrs" }, { channel = "EMOTE", cooldown = 0 })
+Triggers({ { event = "ENTER_COMBAT", sceneId = "purr" } })
+M.now = M.now + 100
+sentBefore = #M.sent
+M.Fire("PLAYER_REGEN_DISABLED")
+check(#M.sent == sentBefore and L.Prime.Pending() == "purrs", "outside instances an emote line from a trigger waits for a key press")
+L.Prime.Clear()
+M.instance = true
+M.now = M.now + 100
+M.Fire("PLAYER_REGEN_DISABLED")
+check(#M.sent == sentBefore + 1 and LastSent().channel == "EMOTE", "inside an instance it goes straight out")
+M.instance = nil
+Triggers({ { event = "ENTER_COMBAT", sceneId = "growl" } })
 M.now = M.now + 6
 M.Fire("PLAYER_REGEN_DISABLED")
 check(#M.sent == sentBefore + 2, "plays again after the gap")
@@ -383,7 +403,7 @@ check(select(1, L.Compat.SpellOrItem("|cffffffff|Hitem:2287:0|h[Haunch of Meat]|
 check(L.Compat.SpellOrItem("|Hspell:133:0|h[Fireball]|h") == "Fireball", "a spell link becomes its name")
 check(L.Compat.SpellOrItem("Flash of Light") == "Flash of Light", "a typed spell name is kept")
 
-NewScene("Snack", { "Mmm, {itemName}." }, { channel = "EMOTE", cooldown = 0 })
+NewScene("Snack", { "Mmm, {itemName}." }, { channel = "PARTY", cooldown = 0 })
 Triggers({ { event = "SPELL_CAST", sceneId = "snack", options = { spells = { { spell = "Food", item = "Haunch of Meat" } } } } })
 M.spells[433] = "Food"
 M.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "guid", 433)
@@ -424,7 +444,7 @@ M.now = M.now + 100
 M.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "guid", 433)
 check(#M.sent == sentBefore + 2, "eating fires it too")
 
-NewScene("Meal", { "Mmm, {itemName}." }, { channel = "EMOTE", cooldown = 0 })
+NewScene("Meal", { "Mmm, {itemName}." }, { channel = "PARTY", cooldown = 0 })
 Triggers({ { event = "EAT_DRINK", sceneId = "meal" } })
 UseAction(5)
 M.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "guid", 433)
