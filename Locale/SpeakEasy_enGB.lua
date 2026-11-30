@@ -20,25 +20,28 @@ L.Text = {
     BINDING_SPEAK = "Speak primed line",
     BINDING_WHEEL = "Emote wheel (hold)",
     BINDING_WHEEL_OLD = "Emote wheel (hold, old key from 1.1)",
+    BINDING_PAGE_PREV = "Previous page",
+    BINDING_PAGE_NEXT = "Next page",
+    BINDING_PAGE_N = "Page %d",
 
     -- Tabs
     TAB_SCENES = "Scenes",
     TAB_TRIGGERS = "Triggers",
-    TAB_SETTINGS = "Settings",
+    TAB_HOTKEYS = "Hotkeys",
     TAB_WHEEL = "Emote Wheel",
     TAB_PROFILES = "Profiles",
 
     -- Headings and titles
     HEADING_WHEEL = "Emote wheel",
-    HEADING_HOTKEYS = "Hotkeys",
+    HEADING_PAGE_KEYS = "While the wheel is held",
+    HEADING_JUMP_KEYS = "Jump to page",
+    HEADING_PRIMED = "Primed lines",
     HEADING_SCENES = "Scenes",
     HEADING_TRIGGERS = "Triggers",
     HEADING_DELIVERY = "Delivery",
     HEADING_LINES = "Lines",
     HEADING_SLOTS = "Slots",
-    HEADING_TRIGGER_LINES = "Say and Yell from triggers",
     HEADING_ALL_TRIGGERS = "All triggers",
-    HEADING_GENERAL = "General",
     HEADING_PROFILES = "Profiles",
     TITLE_ICON = "Icon: %s",
     TITLE_NEW_LINE = "New line: %s",
@@ -49,15 +52,7 @@ L.Text = {
     -- Captions
     CAPTION_SLOTS = "Choose what each direction plays: a scene, or a single emote. "
         .. "Click an icon to change it.",
-    CAPTION_TRIGGER_LINES = "Outside instances the game only lets Say and Yell go out from a key press. "
-        .. "So when a trigger plays a scene on Say or Yell there, its line waits for one. Emote, "
-        .. "Party, Raid and Instance lines, and anything inside an instance, go out straight away.",
     CAPTION_PROFILES = "Scenes, wheel and triggers. Pick one for this character, or copy it into a new one.",
-    CAPTION_HOTKEYS = "Also under the game's Key Bindings, AddOns.",
-
-    -- Descriptions
-    DESC_ANY_KEY = "The line waits unseen and goes out with whatever key you press next. Turn off to "
-        .. "see a prompt and send it with the Speak key instead.",
 
     -- Buttons
     BUTTON_EDIT = "Edit",
@@ -99,7 +94,8 @@ L.Text = {
     LABEL_CHANCE = "Chance (%)",
     LABEL_TRIGGER_COOLDOWN = "Cooldown (seconds)",
     LABEL_MUTE = "Mute all triggers",
-    LABEL_ANY_KEY = "Send trigger lines with my next key press",
+    LABEL_ANY_KEY = "Speak on the next key you press",
+    LABEL_USE_SPEAK_KEY = "Use a Speak key",
     LABEL_PRIME_TIMEOUT = "A waiting line is dropped after (seconds)",
     LABEL_GLOBAL_GAP = "Seconds between any two trigger lines",
     LABEL_TARGET_FALLBACK = "{targetName} with no target",
@@ -115,7 +111,7 @@ L.Text = {
     HINT_ONE_LINE = "Add a second line to enable rotation.",
     HINT_TRIGGERS = "Triggers play a scene when something happens. Outside instances the game "
         .. "only allows Say and Yell from a key press, so those lines go out with your next key "
-        .. "press (see Settings).",
+        .. "press (see Hotkeys).",
     HINT_NO_TRIGGERS = "No triggers yet.",
     HINT_TEST = "Prints to your chat only",
     HINT_WHEEL = "Hold the key, point at a slot and let go. Let go in the middle to cancel. "
@@ -238,6 +234,7 @@ L.Text = {
     PROMPT_RENAME_PROFILE = "Rename the profile:",
     PROMPT_TITLE = "Press %s to speak (%d)",
     PROMPT_NO_KEY = "the Speak key (unbound) or click here",
+    PROMPT_CLICK_TITLE = "Click here to speak (%d)",
     CONFIRM_DELETE_SCENE = "Delete the scene %s and all its lines?",
     CONFIRM_DELETE_PROFILE = "Delete the profile %s with all its scenes, wheel and triggers?",
 
@@ -283,6 +280,7 @@ L.Text = {
     ERR_NAME_TAKEN = "Another scene already has that name.",
     ERR_PROFILE_EMPTY = "A profile needs a name.",
     ERR_PROFILE_TAKEN = "Another profile already has that name.",
+    ERR_KEY_TAKEN = "That key is already the wheel key or another page key.",
     ERR_PROFILE_ACTIVE = "You can't delete the profile you're using.",
     ERR_NO_SPELL = "Add at least one spell or item.",
     ERR_NO_SCENE = "Pick a scene.",

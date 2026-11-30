@@ -353,6 +353,30 @@ function L.UI.BindingPicker(parent, label, action, width)
     return Quiet(widget)
 end
 
+-- input: a parent, a label, the current key or nil, a width, and a callback
+--        given the new key ("" for none) that returns false to refuse it
+-- output: the AceGUI Keybinding
+-- Picks a key that SpeakEasy keeps itself rather than a game binding.
+function L.UI.KeyPicker(parent, label, key, width, onChange)
+    local current = key or ""
+    local widget = AceGUI:Create("Keybinding")
+    widget:SetLabel(label)
+    widget:SetKey(current)
+    Size(widget, width)
+    widget:SetCallback("OnKeyChanged", Safe(function(self, _, newKey)
+        if InCombatLockdown() then
+            L.Util.Print(L.Text.MSG_BIND_COMBAT, "error")
+        elseif onChange(newKey or "") ~= false then
+            current = newKey or ""
+        end
+
+        self:SetKey(current)
+    end))
+    parent:AddChild(widget)
+
+    return Quiet(widget)
+end
+
 -- input: a parent, a label, the chosen key, a function returning the full
 --        list and its order, a width, and a change callback
 -- output: the picker

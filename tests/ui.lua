@@ -134,7 +134,7 @@ tabs:SelectTab("scenes")
 check(#Find(tabs, Shows(L.Text.LABEL_ENABLED)) == 1, "the Scenes tab still builds on the shared set")
 Find(tabs, OfType("SpeakEasyRow"))[3]:Fire("OnClick")
 
-for _, tab in ipairs({ "wheel", "triggers", "settings", "scenes" }) do
+for _, tab in ipairs({ "wheel", "triggers", "hotkeys", "profiles", "scenes" }) do
     local ok, err = pcall(tabs.SelectTab, tabs, tab)
     check(ok, "tab " .. tab .. " builds " .. tostring(err or ""))
 end
@@ -562,8 +562,42 @@ Rows()[1].scripts.OnClick(Rows()[1])
 check(topIcon.image.texture == nil and topIcon.button.disabled, "emptying a slot empties its box")
 tabs:SelectTab("scenes")
 
-print("Key pickers")
-tabs:SelectTab("settings")
+print("Hotkeys tab")
+tabs:SelectTab("hotkeys")
+local function Picker(label) return Find(tabs, function(w) return w.type == "Keybinding" and w.label.text == label end)[1] end
+check(#Find(tabs, OfType("Keybinding")) == 14 and #Find(tabs, OfType("CheckBox")) == 2, "14 key pickers and 2 tickboxes")
+check(#Find(tabs, function(w) return w.type == "SpeakEasySection" and w.description and w.description.text and w.description.text ~= "" end) == 0, "no captions under the headings")
+local pageThree = Picker("Page 3")
+pageThree:Fire("OnKeyChanged", "3")
+check(L.Db.Settings().pageKeys["3"] == "3", "a page key is saved")
+Picker("Page 4"):Fire("OnKeyChanged", "3")
+check(L.Db.Settings().pageKeys["4"] == nil and Picker("Page 4"):GetKey() == nil and M.chat[#M.chat]:find(L.Text.ERR_KEY_TAKEN, 1, true), "another page's key is refused and the picker goes back")
+M.bindings = { F = L.Wheel.BINDING }
+local chatAt = #M.chat
+Picker("Next page"):Fire("OnKeyChanged", "F")
+check(L.Db.Settings().pageKeys.next == nil and M.chat[chatAt + 1]:find(L.Text.ERR_KEY_TAKEN, 1, true), "the wheel key is refused as a page key")
+M.bindings = {}
+M.combat = true
+Picker("Page 5"):Fire("OnKeyChanged", "5")
+check(L.Db.Settings().pageKeys["5"] == nil, "page keys not changed in combat")
+M.combat = nil
+pageThree:Fire("OnKeyChanged", "")
+check(L.Db.Settings().pageKeys["3"] == nil, "a page key can be cleared")
+local useSpeak = Find(tabs, function(w) return w.type == "CheckBox" and TextOf(w) == L.Text.LABEL_USE_SPEAK_KEY end)[1]
+useSpeak:Fire("OnValueChanged", false)
+check(not L.Db.Settings().useSpeakKey and Picker(L.Text.BINDING_SPEAK).disabled, "turning off the Speak key greys its picker")
+useSpeak:Fire("OnValueChanged", true)
+check(L.Db.Settings().useSpeakKey and not Picker(L.Text.BINDING_SPEAK).disabled, "and back on")
+L.Window.Open("settings")
+check(tabs.selected == "profiles", "the old Settings tab opens Profiles")
+tabs:SelectTab("triggers")
+check(Find(tabs, function(w) return TextOf(w) == L.Text.LABEL_MUTE end)[1] and #Find(tabs, function(w) return w.type == "Slider" end) == 2, "Triggers tab holds the gap, wait and mute")
+check(#Find(tabs, function(w) return TextOf(w) == L.Text.LABEL_ANY_KEY end) == 0, "next key press option lives on Hotkeys only")
+tabs:SelectTab("scenes")
+check(Find(tabs, function(w) return w.type == "EditBox" and TextOf(w) == L.Text.LABEL_TARGET_FALLBACK end)[1] ~= nil, "Scenes tab holds the name for no target")
+tabs:SelectTab("wheel")
+check(Picker(L.Text.BINDING_WHEEL) == nil, "the wheel key is only on Hotkeys")
+tabs:SelectTab("hotkeys")
 local keyPicker = Find(tabs, function(w) return w.type == "Keybinding" and w.label.text == L.Text.BINDING_WHEEL end)[1]
 keyPicker:Fire("OnKeyChanged", "F")
 check(M.bindings.F == L.Wheel.BINDING and M.bindingsSaved == 1, "wheel key set and saved")

@@ -40,6 +40,11 @@ local function Tick()
         return
     end
 
+    if not L.Db.Settings().useSpeakKey then
+        prompt.title:SetText(L.Text.PROMPT_CLICK_TITLE:format(math.ceil(left)))
+        return
+    end
+
     local key = GetBindingKey("SPEAKEASY_SPEAK") or L.Text.PROMPT_NO_KEY
     prompt.title:SetText(L.Text.PROMPT_TITLE:format(key, math.ceil(left)))
 end
@@ -174,5 +179,10 @@ function L.Prime.ListenForKeys()
     end))
 end
 
--- Called by the Speak key binding in Bindings.xml.
-SpeakEasy_Speak = L.Util.Safe(L.Prime.Speak)
+-- Called by the Speak key binding in Bindings.xml. Does nothing while the
+-- Speak key is turned off on the Hotkeys tab.
+SpeakEasy_Speak = L.Util.Safe(function()
+    if L.Db.Settings().useSpeakKey then
+        L.Prime.Speak()
+    end
+end)

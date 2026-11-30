@@ -1,6 +1,6 @@
 ---@diagnostic disable: undefined-field
 -- The main window: a sidebar of scenes beside the selected scene's details,
--- the wheel, triggers and settings tabs, the scene button you drag to a bar,
+-- the wheel, triggers, hotkeys and profiles tabs, the scene button you drag to a bar,
 -- and the minimap button.
 local ADDON, L = ...
 
@@ -12,10 +12,11 @@ local Safe = L.Util.Safe
 local WIDTH, HEIGHT = 860, 580
 local FOOTER_HEIGHT = 40
 -- Pixels the Scenes tab spends around its two lists, found by laying the tab
--- out in tests/layout.lua: the sidebar's heading, padding and button row; and
+-- out in tests/layout.lua: the sidebar's heading, padding, button row and
+-- no target name box; and
 -- the scene header, the Delivery card, and the Lines card's heading and
 -- toolbar; plus, for both, the footer under them.
-local SCENE_LIST_CHROME = 102 + FOOTER_HEIGHT
+local SCENE_LIST_CHROME = 142 + FOOTER_HEIGHT
 local LINE_LIST_CHROME = 262 + FOOTER_HEIGHT
 local MINIMAP_ICON = "Interface\\Icons\\INV_Misc_Note_01"
 -- The actions every line and trigger row offers.
@@ -132,6 +133,11 @@ local function BuildSidebar(sidebar, container)
             Refresh()
         end)
     end, "primary")
+
+    local settings = L.Db.Settings()
+    L.UI.Input(sidebar, L.Text.LABEL_TARGET_FALLBACK, settings.targetFallback, nil, function(text)
+        settings.targetFallback = strtrim(text)
+    end)
 end
 
 -- input: a line
@@ -440,7 +446,7 @@ end
 
 -- input: the tab container
 -- output: nothing
--- Shows the wheel's key, page count and size, then a segment per page of slots.
+-- Shows the wheel's page count and size, then a segment per page of slots.
 local function BuildWheelTab(container)
     container:SetLayout("Fill")
     local scroll = L.UI.Scroll(container)
@@ -448,20 +454,17 @@ local function BuildWheelTab(container)
     local pages = L.Db.WheelPages()
 
     local wheel = L.UI.Section(scroll, L.Text.HEADING_WHEEL, L.Text.HINT_WHEEL)
-    -- Narrow key and Preview, with gaps, so the two sliders have room.
-    L.UI.BindingPicker(wheel, L.Text.BINDING_WHEEL, L.Wheel.BINDING, 0.2)
-    L.UI.Spacer(wheel, 0.04)
-    L.UI.Range(wheel, L.Text.LABEL_WHEEL_PAGES, 1, L.Db.MAX_WHEEL_PAGES, 1, #pages, 0.27, function(count)
+    L.UI.Range(wheel, L.Text.LABEL_WHEEL_PAGES, 1, L.Db.MAX_WHEEL_PAGES, 1, #pages, 0.36, function(count)
         L.Db.SetWheelPageCount(count)
         state.wheelPage = math.min(state.wheelPage or 1, count)
         Refresh()
     end, true)
     L.UI.Spacer(wheel, 0.04)
-    L.UI.Range(wheel, L.Text.LABEL_WHEEL_SIZE, 0.5, 2, 0.05, settings.wheelScale, 0.27, function(scale)
+    L.UI.Range(wheel, L.Text.LABEL_WHEEL_SIZE, 0.5, 2, 0.05, settings.wheelScale, 0.36, function(scale)
         settings.wheelScale = scale
     end)
     L.UI.Spacer(wheel, 0.04)
-    L.UI.Button(wheel, L.Text.BUTTON_PREVIEW_WHEEL, 0.13, function()
+    L.UI.Button(wheel, L.Text.BUTTON_PREVIEW_WHEEL, 0.18, function()
         L.Wheel.Preview()
     end)
     L.UI.Toggle(wheel, L.Text.LABEL_WHEEL_REMEMBER, settings.wheelRememberPage, nil, function(on)
@@ -544,15 +547,18 @@ local function BuildTriggersTab(container)
         L.UI.Label(box, L.Text.HINT_NO_TRIGGERS, nil)
     end
 
-    -- How Say and Yell lines from triggers go out, beside the triggers
-    -- themselves: outside instances they wait for a key press.
+    -- Limits that apply to every trigger, whatever its channel.
     local settings = L.Db.Settings()
-    local lines = L.UI.Section(scroll, L.Text.HEADING_TRIGGER_LINES, L.Text.CAPTION_TRIGGER_LINES)
-    L.UI.Toggle(lines, L.Text.LABEL_ANY_KEY, settings.speakOnAnyKey, nil, function(on)
-        settings.speakOnAnyKey = on
-    end):SetDescription(L.Text.DESC_ANY_KEY)
-    L.UI.Range(lines, L.Text.LABEL_PRIME_TIMEOUT, 3, 30, 1, settings.primeTimeout, 0.5, function(value)
+    local all = L.UI.Section(scroll, L.Text.HEADING_ALL_TRIGGERS)
+    L.UI.Range(all, L.Text.LABEL_GLOBAL_GAP, 0, 60, 1, settings.globalTriggerGap, 0.48, function(value)
+        settings.globalTriggerGap = value
+    end)
+    L.UI.Spacer(all, 0.04)
+    L.UI.Range(all, L.Text.LABEL_PRIME_TIMEOUT, 3, 30, 1, settings.primeTimeout, 0.48, function(value)
         settings.primeTimeout = value
+    end)
+    L.UI.Toggle(all, L.Text.LABEL_MUTE, settings.triggersMuted, nil, function(muted)
+        L.Triggers.SetMuted(muted)
     end)
 end
 
@@ -647,31 +653,79 @@ local function BuildProfilesTab(container)
     buttons.delete:SetDisabled(state.profile == activeKey)
 end
 
+-- input: a page key's name ("prev", "next" or "1" to "10") and the key chosen
+-- output: true when the key can be used
+-- Refuses a page key that is already the wheel key or another page key.
+local function PageKeyFree(name, key)
+    if not key or key == "" then
+        return true
+    end
+
+    for _, wheelKey in ipairs({ GetBindingKey(L.Wheel.BINDING) }) do
+        if wheelKey == key then
+            return false
+        end
+    end
+
+    for other, otherKey in pairs(L.Db.Settings().pageKeys) do
+        if other ~= name and otherKey == key then
+            return false
+        end
+    end
+
+    return true
+end
+
+-- input: a parent, a label, a page key's name and a width
+-- output: nothing
+-- Adds the picker for one page key, saved to the settings and applied at once.
+local function PageKeyPicker(parent, label, name, width)
+    local keys = L.Db.Settings().pageKeys
+    L.UI.KeyPicker(parent, label, keys[name], width, function(key)
+        if not PageKeyFree(name, key) then
+            L.Util.Print(L.Text.ERR_KEY_TAKEN, "error")
+            return false
+        end
+
+        keys[name] = key ~= "" and key or nil
+        L.Wheel.ApplyPageKeys()
+
+        return true
+    end)
+end
+
 -- input: the tab container
 -- output: nothing
--- Fills the tab with hotkeys, then how trigger lines go out, then general options.
-local function BuildSettingsTab(container)
+-- Fills the tab with the wheel key, the page keys, and how primed lines are sent.
+local function BuildHotkeysTab(container)
     container:SetLayout("Fill")
     local scroll = L.UI.Scroll(container)
     local settings = L.Db.Settings()
 
-    local hotkeys = L.UI.Section(scroll, L.Text.HEADING_HOTKEYS, L.Text.CAPTION_HOTKEYS)
-    L.UI.BindingPicker(hotkeys, L.Text.BINDING_WHEEL, L.Wheel.BINDING, 0.5)
-    L.UI.BindingPicker(hotkeys, L.Text.BINDING_SPEAK, "SPEAKEASY_SPEAK", 0.5)
+    local wheel = L.UI.Section(scroll, L.Text.HEADING_WHEEL)
+    L.UI.BindingPicker(wheel, L.Text.BINDING_WHEEL, L.Wheel.BINDING, 0.48)
 
-    -- Limits that apply to every trigger, whatever its channel.
-    local all = L.UI.Section(scroll, L.Text.HEADING_ALL_TRIGGERS)
-    L.UI.Range(all, L.Text.LABEL_GLOBAL_GAP, 0, 60, 1, settings.globalTriggerGap, 0.5, function(value)
-        settings.globalTriggerGap = value
-    end)
-    L.UI.Spacer(all, 0.48)
-    L.UI.Toggle(all, L.Text.LABEL_MUTE, settings.triggersMuted, nil, function(muted)
-        L.Triggers.SetMuted(muted)
-    end)
+    local turn = L.UI.Section(scroll, L.Text.HEADING_PAGE_KEYS)
+    PageKeyPicker(turn, L.Text.BINDING_PAGE_PREV, "prev", 0.48)
+    L.UI.Spacer(turn, 0.04)
+    PageKeyPicker(turn, L.Text.BINDING_PAGE_NEXT, "next", 0.48)
 
-    local general = L.UI.Section(scroll, L.Text.HEADING_GENERAL, nil)
-    L.UI.Input(general, L.Text.LABEL_TARGET_FALLBACK, settings.targetFallback, 0.5, function(text)
-        settings.targetFallback = strtrim(text)
+    local jump = L.UI.Section(scroll, L.Text.HEADING_JUMP_KEYS)
+    for page = 1, L.Db.MAX_WHEEL_PAGES do
+        PageKeyPicker(jump, L.Text.BINDING_PAGE_N:format(page), tostring(page), 0.2)
+    end
+
+    local primed = L.UI.Section(scroll, L.Text.HEADING_PRIMED)
+    local speakPicker
+    L.UI.Toggle(primed, L.Text.LABEL_USE_SPEAK_KEY, settings.useSpeakKey, nil, function(on)
+        settings.useSpeakKey = on
+        speakPicker:SetDisabled(not on)
+    end)
+    speakPicker = L.UI.BindingPicker(primed, L.Text.BINDING_SPEAK, "SPEAKEASY_SPEAK", 0.48)
+    speakPicker:SetDisabled(not settings.useSpeakKey)
+    L.UI.Spacer(primed, 0.5)
+    L.UI.Toggle(primed, L.Text.LABEL_ANY_KEY, settings.speakOnAnyKey, nil, function(on)
+        settings.speakOnAnyKey = on
     end)
 end
 
@@ -733,11 +787,15 @@ local function DragButton()
     return button
 end
 
--- input: a tab to show ("scenes", "wheel", "triggers", "settings"), or nil
+-- input: a tab to show ("wheel", "scenes", "triggers", "hotkeys", "profiles"), or nil
 --        for the last one used
 -- output: nothing
 -- Opens the window, or brings it to that tab when it is already open.
 function L.Window.Open(tab)
+    -- The 1.1 Settings tab became Profiles.
+    if tab == "settings" then
+        tab = "profiles"
+    end
     state.tab = tab or state.tab
     if window then
         Refresh()
@@ -766,7 +824,7 @@ function L.Window.Open(tab)
         { text = L.Text.TAB_WHEEL, value = "wheel" },
         { text = L.Text.TAB_SCENES, value = "scenes" },
         { text = L.Text.TAB_TRIGGERS, value = "triggers" },
-        { text = L.Text.TAB_SETTINGS, value = "settings" },
+        { text = L.Text.TAB_HOTKEYS, value = "hotkeys" },
         { text = L.Text.TAB_PROFILES, value = "profiles" },
     })
     tabs:SetCallback("OnGroupSelected", Safe(function(container, _, tab)
@@ -780,8 +838,8 @@ function L.Window.Open(tab)
         container:PauseLayout()
         if tab == "triggers" then
             BuildTriggersTab(container)
-        elseif tab == "settings" then
-            BuildSettingsTab(container)
+        elseif tab == "hotkeys" then
+            BuildHotkeysTab(container)
         elseif tab == "profiles" then
             BuildProfilesTab(container)
         elseif tab == "wheel" then
