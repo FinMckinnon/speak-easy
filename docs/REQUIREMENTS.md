@@ -204,7 +204,7 @@ Hold a hotkey to open a radial wheel of scenes around the cursor; move the mouse
 - FR30: Releasing inside the ring's hole, or far outside the wheel, plays nothing (cancel).
 - FR31: The wheel is a ring of 8 fixed slots (Top, Top right, ... Top left). Each slot holds a scene, a single emote, or nothing.
 - FR32: 1 to 10 pages, chosen with a slider. While the wheel key is held, scrolling the mouse wheel, the previous and next page keys, or a page 1 to 10 key turn the page, stopping at the first and last. A page key for a page that doesn't exist says so in chat. The page keys belong to the wheel only while it is held, in combat too; let go and they do whatever they normally do.
-- FR33: A Wheel tab sets the page count and the wheel size (0.5x to 2x), with a Preview button, and one sub tab per page laying out the 8 slot pickers as a compass around a ring picture. A Hotkeys tab sets the wheel key, the page keys, the Speak key (which can be turned off) and whether a primed line goes out with the next key press.
+- FR33: A Wheel tab sets the page count and the wheel size (0.5x to 2x), with a Preview button, and one sub tab per page laying out the 8 slot pickers as a compass around a ring picture. A Hotkeys tab sets the wheel key, the page keys, and whether a primed Say or Yell line goes out with the Speak key or the next key press (one or the other).
 - FR34: Disabled scenes and scenes with no enabled lines show greyed and do nothing when chosen. A new scene goes in the first empty slot.
 - FR35: Each slot can show an icon of its own, in place of its scene's icon or the emote icon. Click the box beside the slot's picker to choose one and right click it for the usual icon. Changing what the slot holds drops the chosen icon, and a scene's own icon is left alone.
 
@@ -296,7 +296,6 @@ SpeakEasyDB = {
 {
         triggersMuted = false,
         speakOnAnyKey = true,         -- a primed line goes out with your next key press
-        useSpeakKey = true,           -- off: the Speak key does nothing, click the prompt instead
         pageKeys = { next = "E", ["2"] = "2" },  -- prev, next, "1" to "10"
         wheelScale = 1,
         primeTimeout = 8,             -- seconds a primed Say or Yell line waits

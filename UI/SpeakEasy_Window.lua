@@ -715,18 +715,18 @@ local function BuildHotkeysTab(container)
         PageKeyPicker(jump, L.Text.BINDING_PAGE_N:format(page), tostring(page), 0.2)
     end
 
-    local primed = L.UI.Section(scroll, L.Text.HEADING_PRIMED)
+    -- Either the Speak key sends a primed line, or the next key press does.
+    local primed = L.UI.Section(scroll, L.Text.HEADING_PRIMED, L.Text.CAPTION_PRIMED)
+    local modes = { key = L.Text.OPTION_SPEAK_KEY, any = L.Text.OPTION_ANY_KEY }
     local speakPicker
-    L.UI.Toggle(primed, L.Text.LABEL_USE_SPEAK_KEY, settings.useSpeakKey, nil, function(on)
-        settings.useSpeakKey = on
-        speakPicker:SetDisabled(not on)
-    end)
-    speakPicker = L.UI.BindingPicker(primed, L.Text.BINDING_SPEAK, "SPEAKEASY_SPEAK", 0.48)
-    speakPicker:SetDisabled(not settings.useSpeakKey)
+    L.UI.Select(primed, L.Text.LABEL_PRIMED_MODE, settings.speakOnAnyKey and "any" or "key", modes, { "key", "any" }, 0.48,
+        function(mode)
+            settings.speakOnAnyKey = mode == "any"
+            speakPicker:SetDisabled(settings.speakOnAnyKey)
+        end)
     L.UI.Spacer(primed, 0.04)
-    L.UI.Toggle(primed, L.Text.LABEL_ANY_KEY, settings.speakOnAnyKey, 0.48, function(on)
-        settings.speakOnAnyKey = on
-    end)
+    speakPicker = L.UI.BindingPicker(primed, L.Text.BINDING_SPEAK, "SPEAKEASY_SPEAK", 0.48)
+    speakPicker:SetDisabled(settings.speakOnAnyKey)
 end
 
 -- input: nothing

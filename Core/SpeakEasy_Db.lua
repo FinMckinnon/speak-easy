@@ -25,7 +25,6 @@ local RESERVED_IDS = { mute = true, speak = true, debug = true }
 local SETTINGS_DEFAULT = {
     triggersMuted = false,
     speakOnAnyKey = true,
-    useSpeakKey = true,
     wheelScale = 1,
     wheelRememberPage = true,
     primeTimeout = 8,

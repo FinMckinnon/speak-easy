@@ -54,6 +54,7 @@ L.Text = {
         .. "Click an icon to change it.",
     CAPTION_PAGE_KEYS = "These keys only work while you hold the wheel key. The rest of the time "
         .. "they do what they normally do, like casting your spells.",
+    CAPTION_PRIMED = "With the next key you press, voice lines are effectively automatic.",
     CAPTION_PROFILES = "Scenes, wheel and triggers. Pick one for this character, or copy it into a new one.",
 
     -- Buttons
@@ -96,8 +97,9 @@ L.Text = {
     LABEL_CHANCE = "Chance (%)",
     LABEL_TRIGGER_COOLDOWN = "Cooldown (seconds)",
     LABEL_MUTE = "Mute all triggers",
-    LABEL_ANY_KEY = "Speak on the next key you press",
-    LABEL_USE_SPEAK_KEY = "Use a Speak key",
+    LABEL_PRIMED_MODE = "Send Say and Yell lines from triggers with",
+    OPTION_SPEAK_KEY = "The Speak key",
+    OPTION_ANY_KEY = "The next key you press",
     LABEL_PRIME_TIMEOUT = "A waiting line is dropped after (seconds)",
     LABEL_GLOBAL_GAP = "Seconds between any two trigger lines",
     LABEL_TARGET_FALLBACK = "{targetName} with no target",
@@ -236,7 +238,6 @@ L.Text = {
     PROMPT_RENAME_PROFILE = "Rename the profile:",
     PROMPT_TITLE = "Press %s to speak (%d)",
     PROMPT_NO_KEY = "the Speak key (unbound) or click here",
-    PROMPT_CLICK_TITLE = "Click here to speak (%d)",
     CONFIRM_DELETE_SCENE = "Delete the scene %s and all its lines?",
     CONFIRM_DELETE_PROFILE = "Delete the profile %s with all its scenes, wheel and triggers?",
 
