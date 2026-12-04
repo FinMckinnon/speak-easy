@@ -108,7 +108,7 @@ L.Text = {
     LABEL_DISTANCE_MIN = "Closest (yards, 0 = any)",
     LABEL_DISTANCE_MAX = "Farthest (yards, 0 = any)",
     LABEL_ZONE = "Zone or city (part of a name is enough)",
-    LABEL_SUBZONE = "Subzone (part of a name is enough)",
+    LABEL_SUBZONE = "District or subzone (part of a name is enough)",
     LABEL_BIND_LOCATION = "Hearthstone location (part of a name is enough)",
     LABEL_PROFESSION = "Gathering profession",
     LABEL_WHEEL_PAGES = "Pages",
