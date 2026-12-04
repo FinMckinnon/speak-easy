@@ -681,6 +681,25 @@ check(L.Editors.EventText({ event = "LOW_HEALTH", options = { threshold = 30 } }
     "an existing low health trigger shows the game's own point")
 issecretvalue = nil
 
+print("Class scenes")
+tabs:SelectTab("scenes")
+local function ClassToggle()
+    return Find(tabs, function(w)
+        return w.type == "CheckBox" and w.text and w.text.text == L.Text.LABEL_CLASS_SCENES
+    end)[1]
+end
+local classToggle = ClassToggle()
+check(classToggle ~= nil and not classToggle.checked, "the Scenes tab offers the class scenes, off")
+classToggle:SetValue(true)
+classToggle:Fire("OnValueChanged", true)
+check(#Find(tabs, Shows("Paladin Spells")) == 1 and #Find(tabs, Shows("Paladin Class Quests")) == 1
+    and #Find(tabs, Shows("Paladin Encounters")) == 1, "the class's three scenes join the list")
+classToggle = ClassToggle()
+check(classToggle.checked, "the checkbox stays on")
+classToggle:SetValue(false)
+classToggle:Fire("OnValueChanged", false)
+check(#Find(tabs, Shows("Paladin Spells")) == 0, "turning it off removes the untouched copies")
+
 print("Closing")
 Find(Detail(), OfType("Icon"))[1]:Fire("OnClick")
 check(_G.SpeakEasyIconPicker ~= nil, "icon picker open before closing")

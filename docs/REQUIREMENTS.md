@@ -116,6 +116,7 @@ Result: no line repeats back to back, and every line is used once per cycle.
 - FR22: Say, Yell and Emote are sent immediately inside instances, and anywhere on a client that reports addon chat is unrestricted (`C_ChatInfo.AreOutgoingAddonChatMessagesRestricted()` returns false, as on a tournament realm). Elsewhere the line is primed: by default it goes out with the next key press or click, and if the player chooses the Speak key on the Hotkeys tab, a small prompt shows the line and only that key sends it. A primed line expires after 8 seconds (adjustable).
 - FR23: A global mute toggle (slash command and minimap right click) pauses all triggers, e.g. during raids.
 - FR24: Only one trigger line per 10 seconds across all triggers, so a busy fight can't chain several lines.
+- FR34: A Scenes tab checkbox adds a premade set of scenes for the character's class to the active profile: spell casts, class quests and encounters. The scenes are copies, so they can be edited or deleted like any other; the premade set is never changed, and turning the checkbox off removes the copies that were neither edited nor used by a trigger. A copy whose name is already taken is skipped, so the rest of the set still installs. The checkbox only appears for classes that have a set.
 
 **Error handling**
 
@@ -233,6 +234,7 @@ Hold a hotkey to open a radial wheel of scenes around the cursor; move the mouse
 | Per scene cooldown and global trigger limit | Avoids spam reports | v1 |
 | Test button (local preview) | Check wording without saying it | v1 |
 | Starter scene pack (Greeting, Farewell, Combat, Tavern) | Useful on first install | v1 |
+| Premade class scene packs | Spell casts, class quests and encounters that fit the character | v1.3 |
 | Scene wheel (hold a key, pick a scene with the mouse) | Many scenes from one key | v1 |
 | Modifier variants: Shift press uses Emote channel, Ctrl uses Party | One button, several outputs | v1.1 |
 | Line weighting (common vs rare lines) | Rare lines feel special | v1.1 |

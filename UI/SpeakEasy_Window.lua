@@ -16,7 +16,7 @@ local FOOTER_HEIGHT = 40
 -- no target name box; and
 -- the scene header, the Delivery card, and the Lines card's heading and
 -- toolbar; plus, for both, the footer under them.
-local SCENE_LIST_CHROME = 142 + FOOTER_HEIGHT
+local SCENE_LIST_CHROME = 168 + FOOTER_HEIGHT
 local LINE_LIST_CHROME = 262 + FOOTER_HEIGHT
 local MINIMAP_ICON = "Interface\\Icons\\INV_Misc_Note_01"
 -- The actions every line and trigger row offers.
@@ -133,6 +133,25 @@ local function BuildSidebar(sidebar, container)
             Refresh()
         end)
     end, "primary")
+
+    local class = L.Compat.PlayerClass()
+    if class and L.Premades.Classes[class] then
+        local set = L.Db.Set()
+        L.UI.Toggle(sidebar, L.Text.LABEL_CLASS_SCENES, set.classScenes[class], nil, function(on)
+            local done, err = true, nil
+            if on then
+                done, err = L.Db.InstallClassScenes()
+            else
+                L.Db.RemoveClassScenes()
+            end
+
+            if not done then
+                L.Util.Print(err, "error")
+            end
+
+            Refresh()
+        end)
+    end
 
     local settings = L.Db.Settings()
     L.UI.Input(sidebar, L.Text.LABEL_TARGET_FALLBACK, settings.targetFallback, nil, function(text)

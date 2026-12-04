@@ -64,6 +64,7 @@ L.Text = {
     BUTTON_RENAME = "Rename",
     BUTTON_COPY = "Duplicate",
     BUTTON_NEW_SCENE = "New scene",
+    LABEL_CLASS_SCENES = "Add class scenes",
     BUTTON_NEW_LINE = "New line",
     BUTTON_SAVE = "Save",
     BUTTON_CANCEL = "Cancel",
@@ -324,4 +325,5 @@ L.Text = {
     ERR_PROFILE_ACTIVE = "You can't delete the profile you're using.",
     ERR_NO_SPELL = "Add at least one spell or item.",
     ERR_NO_SCENE = "Pick a scene.",
+    ERR_NO_CLASS_SCENES = "This game version has no premade scenes for your class.",
 }

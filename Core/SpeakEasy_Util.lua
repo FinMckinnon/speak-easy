@@ -715,6 +715,22 @@ function L.Compat.UnitName(unit)
     end
 end
 
+-- input: nothing
+-- output: your class, such as "PALADIN", or nil when the client will not say
+-- Reads the class whose premade scenes the Scenes tab offers.
+function L.Compat.PlayerClass()
+    if not UnitClass then
+        return nil
+    end
+
+    -- The second value is the class token ("PALADIN"), which the packs use;
+    -- the first is the name in the player's own language.
+    local ok, _, class = pcall(UnitClass, "player")
+    if ok and not L.Compat.IsSecret(class) then
+        return class
+    end
+end
+
 -- input: a unit
 -- output: its classification, such as "elite" or "worldboss"
 -- Reads a unit's rank, treating an unknown one as a normal NPC.

@@ -62,6 +62,10 @@ Each trigger has a chance and a cooldown, and only one trigger line plays every 
 
 Yes. Any slot can hold a single emote, like /dance or /bow.
 
+### What are class scenes?
+
+The Scenes tab has a checkbox that copies a small set of scenes for your class into the profile: spell casts, class quests and encounters. They are ordinary scenes, so rename, edit or delete them freely. The premade set is never changed, and turning the checkbox off removes copies you did not edit; edited ones, and ones a trigger points at, stay as your own scenes. A premade scene whose name is already taken is skipped rather than failing the rest.
+
 ### Why does low health fire at 35% on some game versions?
 
 Retail 12 and Forever keep your health hidden from addons, so a low health trigger follows the game's own low health warning instead of its threshold. That warning appears at 35%, so the trigger fires there, and `{healthPercent}` stays blank. The warning must be turned on in the game's settings, and it can be hidden while dead, in cinematics or behind a fullscreen panel.

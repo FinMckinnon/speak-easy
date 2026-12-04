@@ -200,6 +200,10 @@ local function CleanScene(scene, taken)
         cooldown = Number(scene.cooldown, 0, 3600, 2),
         enabled = scene.enabled ~= false,
         macroName = Text(scene.macroName, 16),
+        -- A scene copied from a class pack remembers where it came from, so
+        -- an untouched copy can be removed again.
+        premade = Text(scene.premade, 32),
+        premadeKey = Text(scene.premadeKey, 32),
         lines = {},
     }
 
@@ -349,6 +353,14 @@ local function CleanSet(set)
     end
 
     clean.wheelPages = CleanPages(set.wheelPages, clean.scenes)
+
+    -- The class packs installed in this profile, by class name.
+    clean.classScenes = {}
+    for class, on in pairs(type(set.classScenes) == "table" and set.classScenes or {}) do
+        if type(class) == "string" and on == true then
+            clean.classScenes[class] = true
+        end
+    end
 
     return clean
 end
@@ -745,6 +757,105 @@ function L.Db.DuplicateScene(scene)
     end
 
     return L.Db.AddScene(name, scene)
+end
+
+-- input: nothing
+-- output: true and how many scenes were added, or nil and the reason
+-- Copies one class's premade scenes into the active profile, once each.
+function L.Db.InstallClassScenes()
+    local class = L.Compat.PlayerClass()
+    local pack = class and L.Premades.Classes[class]
+    if not pack then
+        return nil, L.Text.ERR_NO_CLASS_SCENES
+    end
+
+    local set = L.Db.Set()
+    local installed, existing = {}, 0
+    for _, scene in ipairs(set.scenes) do
+        if scene.premade == class and scene.premadeKey then
+            installed[scene.premadeKey] = true
+            existing = existing + 1
+        end
+    end
+
+    local added = 0
+    for _, template in ipairs(pack) do
+        if not installed[template.key] then
+            -- A scene already using the name, perhaps one this profile copied
+            -- before, is skipped rather than failing the rest of the pack.
+            local scene = L.Db.AddScene(template.name)
+            if scene then
+                scene.icon = template.icon or L.Db.DEFAULT_ICON
+                scene.channel = template.channel or "SAY"
+                scene.defaultEmote = template.defaultEmote
+                scene.cooldown = template.cooldown or 2
+                scene.enabled = template.enabled ~= false
+                scene.premade, scene.premadeKey = class, template.key
+                for _, line in ipairs(template.lines or {}) do
+                    L.Db.SaveLine(scene, nil, line)
+                end
+
+                added = added + 1
+            end
+        end
+    end
+
+    if added > 0 or existing > 0 then
+        set.classScenes[class] = true
+    end
+
+    return true, added
+end
+
+-- input: nothing
+-- output: nothing
+-- Removes this class's untouched premade copies; edited ones stay, without
+-- their premade mark, as the profile's own scenes.
+function L.Db.RemoveClassScenes()
+    local class = L.Compat.PlayerClass()
+    if not class then
+        return
+    end
+
+    local set = L.Db.Set()
+    local scenes = set.scenes
+
+    -- input: a scene id
+    -- output: true when a trigger already points at that scene
+    -- Leaves a scene a trigger uses alone, rather than breaking the trigger.
+    local function InUse(id)
+        for _, trigger in ipairs(set.triggers or {}) do
+            if trigger.sceneId == id then
+                return true
+            end
+        end
+
+        return false
+    end
+
+    for index = #scenes, 1, -1 do
+        local scene = scenes[index]
+        if scene.premade == class then
+            if L.Premades.Edited(scene, L.Premades.Find(class, scene.premadeKey)) or InUse(scene.id) then
+                scene.premade, scene.premadeKey = nil, nil
+            else
+                for _, page in ipairs(set.wheelPages or {}) do
+                    for slot = 1, L.Db.WHEEL_SLOTS do
+                        if page[slot] == scene.id then
+                            page[slot] = ""
+                            page.icons[slot] = nil
+                        end
+                    end
+                end
+
+                L.Db.DeleteScene(index)
+            end
+        end
+    end
+
+    set.classScenes[class] = nil
+
+    return true
 end
 
 -- input: a scene and a new name

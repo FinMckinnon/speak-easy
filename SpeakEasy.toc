@@ -13,6 +13,7 @@ Libs/AceGUI-3.0/AceGUI-3.0.xml
 Locale/SpeakEasy_enGB.lua
 
 Core/SpeakEasy_Util.lua
+Core/SpeakEasy_Premades.lua
 Core/SpeakEasy_Db.lua
 Core/SpeakEasy_Play.lua
 Core/SpeakEasy_Macro.lua

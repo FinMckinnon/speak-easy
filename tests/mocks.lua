@@ -140,7 +140,7 @@ UnitExists = function(u) return Unit(u) ~= nil end
 UnitName = function(u) local d = Unit(u); return d and d.name end
 M.realm = "Silvermoon"
 GetRealmName = function() return M.realm end
-UnitClass = function(u) local d = Unit(u); return d and d.class end
+UnitClass = function(u) local d = Unit(u); return d and d.class, d and d.class and d.class:upper() end
 UnitRace = function(u) local d = Unit(u); return d and d.race end
 UnitIsPlayer = function(u) local d = Unit(u); return d and d.isPlayer end
 UnitIsDead = function(u) local d = Unit(u); return d and d.dead or false end
