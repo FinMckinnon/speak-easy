@@ -518,6 +518,63 @@ M.Fire("ZONE_CHANGED")
 check(#M.sent == sentBefore + 1, "a subzone filter matches part of the subzone")
 M.zone, M.subZone = "Elwynn Forest", "Goldshire"
 
+Triggers({ { event = "ZONE_ENTER", sceneId = "city", options = { zone = "Stormwind", delay = 5 } } })
+M.zone, M.subZone = "Elwynn Forest", "Goldshire"
+M.Fire("ZONE_CHANGED")
+M.now = M.now + 100
+sentBefore = #M.sent
+M.zone, M.subZone = "Stormwind City", "Trade District"
+M.Fire("ZONE_CHANGED")
+check(#M.sent == sentBefore, "a delayed city trigger waits on entry")
+M.now = M.now + 4
+L.Triggers.PollPendingZones()
+check(#M.sent == sentBefore, "a delayed city trigger is not early")
+M.now = M.now + 2
+L.Triggers.PollPendingZones()
+check(#M.sent == sentBefore + 1, "a delayed city trigger fires after its delay")
+
+Triggers({ { event = "ZONE_ENTER", sceneId = "city", options = { zone = "Stormwind", delay = 5 } } })
+M.zone, M.subZone = "Elwynn Forest", "Goldshire"
+M.Fire("ZONE_CHANGED")
+M.now = M.now + 100
+M.zone, M.subZone = "Stormwind City", "Trade District"
+M.Fire("ZONE_CHANGED")
+sentBefore = #M.sent
+M.now = M.now + 2
+M.zone, M.subZone = "Elwynn Forest", "Goldshire"
+M.Fire("ZONE_CHANGED")
+M.now = M.now + 10
+L.Triggers.PollPendingZones()
+check(#M.sent == sentBefore, "leaving before the delay cancels the line")
+
+Triggers({ { event = "ZONE_ENTER", sceneId = "city", options = { zone = "Stormwind", delay = 5 } } })
+M.zone, M.subZone = "Elwynn Forest", "Goldshire"
+M.Fire("ZONE_CHANGED")
+M.now = M.now + 100
+M.zone, M.subZone = "Stormwind City", "Trade District"
+M.Fire("ZONE_CHANGED")
+sentBefore = #M.sent
+M.now = M.now + 2
+M.subZone = "Cathedral Square"
+M.Fire("ZONE_CHANGED")
+M.now = M.now + 4
+L.Triggers.PollPendingZones()
+check(#M.sent == sentBefore + 1, "a district change keeps a delayed zone trigger waiting")
+
+Triggers({ { event = "ZONE_ENTER", sceneId = "city", options = { subZone = "Trade", delay = 5 } } })
+M.zone, M.subZone = "Stormwind City", "Cathedral Square"
+M.Fire("ZONE_CHANGED")
+M.now = M.now + 100
+M.zone, M.subZone = "Stormwind City", "Trade District"
+M.Fire("ZONE_CHANGED")
+sentBefore = #M.sent
+M.now = M.now + 2
+M.subZone = "Cathedral Square"
+M.Fire("ZONE_CHANGED")
+M.now = M.now + 10
+L.Triggers.PollPendingZones()
+check(#M.sent == sentBefore, "leaving the district before the delay cancels the line")
+
 NewScene("Home", { "Home!" }, { channel = "PARTY", cooldown = 0 })
 Triggers({ { event = "HEARTHSTONE_BOUND", sceneId = "home", options = { location = "Goldshire" } } })
 M.bindLocation = "Stormwind City"
@@ -558,6 +615,8 @@ check(L.Editors.EventText({ event = "GATHER", options = { profession = "Mining" 
     "gather event text names the profession")
 check(L.Editors.EventText({ event = "ZONE_ENTER", options = { zone = "Stormwind", subZone = "Trade" } }):find("Stormwind", 1, true),
     "zone event text names the zone")
+check(L.Editors.EventText({ event = "ZONE_ENTER", options = { zone = "Stormwind", delay = 5 } }):find("after 5s", 1, true),
+    "zone event text mentions the delay")
 check(L.Editors.EventText({ event = "HEARTHSTONE_BOUND", options = { location = "Goldshire" } }):find("Goldshire", 1, true),
     "hearthstone event text names the location")
 
@@ -567,6 +626,13 @@ L.Db.Load()
 local cleaned = L.Db.Set().triggers[1].options
 check(cleaned.npc == "Thrall" and cleaned.rank == "any" and cleaned.distanceMax == 10,
     "target options are trimmed, clamped and defaulted")
+
+L.Db.Set().triggers = { { event = "ZONE_ENTER", sceneId = "city", chance = 100, cooldown = 0, enabled = true,
+    options = { zone = "  Stormwind  ", subZone = " Trade ", delay = 500 } } }
+L.Db.Load()
+local zoneCleaned = L.Db.Set().triggers[1].options
+check(zoneCleaned.zone == "Stormwind" and zoneCleaned.subZone == "Trade" and zoneCleaned.delay == 60,
+    "zone options are trimmed and the delay is clamped")
 
 NewScene("Open", { "open" }, { channel = "SAY", cooldown = 0 })
 Triggers({ { event = "ENTER_COMBAT", sceneId = "open" } })

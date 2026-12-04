@@ -52,7 +52,7 @@ Make a trigger with the **Target an NPC** event. Type part of the NPC's name, su
 
 ### How do I react to a city or a gathering profession?
 
-Use **Enter a zone** with part of a zone, city or district (subzone) name, so a line plays when you walk into Stormwind or into its Trade District. Use **Gather** to pick herbalism, mining, skinning or fishing, or leave it on any gathering. **Set your hearthstone** can match part of the inn's location, and **Cast a spell** matches by spell id as well as name.
+Use **Enter a zone** with part of a zone, city or district (subzone) name, so a line plays when you walk into Stormwind or into its Trade District. Set **Delay after entering** to wait a few seconds before the line plays; leaving the place before then cancels it. Use **Gather** to pick herbalism, mining, skinning or fishing, or leave it on any gathering. **Set your hearthstone** can match part of the inn's location, and **Cast a spell** matches by spell id as well as name.
 
 ### Why didn't my trigger say anything?
 

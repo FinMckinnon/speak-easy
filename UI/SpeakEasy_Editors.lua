@@ -19,7 +19,7 @@ local SPELL_LIST_HEIGHT = 120
 local EVENT_EDITOR_HEIGHT = {
     SPELL_CAST = SPELL_EDITOR_HEIGHT,
     TARGET_NPC = 520,
-    ZONE_ENTER = 430,
+    ZONE_ENTER = 480,
     HEARTHSTONE_BOUND = 400,
     GATHER = 400,
 }
@@ -507,13 +507,24 @@ function L.Editors.EventText(trigger, nameOnly)
         end
     elseif trigger.event == "ZONE_ENTER" then
         local options = trigger.options or {}
+        local where
         if options.zone and options.subZone then
-            return text .. " " .. L.Text.EVENT_ZONE_BOTH:format(
+            where = L.Text.EVENT_ZONE_BOTH:format(
                 L.Util.Escape(options.zone), L.Util.Escape(options.subZone))
         elseif options.zone then
-            return text .. " " .. L.Text.EVENT_ZONE:format(L.Util.Escape(options.zone))
+            where = L.Text.EVENT_ZONE:format(L.Util.Escape(options.zone))
         elseif options.subZone then
-            return text .. " " .. L.Text.EVENT_SUBZONE:format(L.Util.Escape(options.subZone))
+            where = L.Text.EVENT_SUBZONE:format(L.Util.Escape(options.subZone))
+        end
+
+        local delay = math.floor(tonumber(options.delay) or 0)
+        if delay > 0 then
+            local after = L.Text.EVENT_AFTER:format(delay)
+            where = where and (where .. ", " .. after) or after
+        end
+
+        if where then
+            return text .. " " .. where
         end
     elseif trigger.event == "HEARTHSTONE_BOUND" then
         local options = trigger.options or {}
@@ -715,6 +726,11 @@ function L.Editors.Trigger(index)
             FilterInput(L.Text.LABEL_SUBZONE, draft.options.subZone, function(value)
                 draft.options.subZone = strtrim(value)
             end)
+
+            L.UI.Range(window, L.Text.LABEL_ZONE_DELAY, 0, 60, 1,
+                draft.options.delay or 0, nil, function(value)
+                    draft.options.delay = value
+                end)
         elseif draft.event == "HEARTHSTONE_BOUND" then
             draft.options.location = draft.options.location or ""
             FilterInput(L.Text.LABEL_BIND_LOCATION, draft.options.location, function(value)

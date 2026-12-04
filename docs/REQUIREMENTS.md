@@ -111,7 +111,7 @@ Result: no line repeats back to back, and every line is used once per cycle.
 - FR19: A Triggers tab lists event triggers. Each maps one event to one scene, with a chance % (default 30%), its own cooldown (default 60 s) and an enabled toggle.
 - FR20: Events: enter combat, leave combat, low health (threshold %, default 30%), death, cast a named spell, eat or drink, gather, mount up, enter a rest area (inn or city), target an NPC, enter a zone, bind a hearthstone.
 - FR20a: Target triggers filter by part of an NPC's name, its rank (any, elite or boss, rare, normal) and a distance band in yards, where 0 means no limit. They fire when a fitting NPC becomes the target or comes into the band, once per approach, not on every poll while it still fits.
-- FR20b: Zone triggers filter by part of the zone and subzone names. They fire on entering a matching place, so a zone-only trigger does not fire again as you move between its districts, while a district (subzone) trigger fires when you enter that district. Hearthstone triggers filter by part of the bound location. Gather triggers filter by herbalism, mining, skinning or fishing.
+- FR20b: Zone triggers filter by part of the zone and subzone names. They fire on entering a matching place, so a zone-only trigger does not fire again as you move between its districts, while a district (subzone) trigger fires when you enter that district. An optional delay (0-60 s) postpones the line after entry; leaving the matching place before it elapses cancels it. Hearthstone triggers filter by part of the bound location. Gather triggers filter by herbalism, mining, skinning or fishing.
 - FR21: Party, Raid and Instance channels are sent immediately when a trigger fires.
 - FR22: Say, Yell and Emote are sent immediately inside instances, and anywhere on a client that allows addon chat (`C_ChatInfo.AreOutgoingAddonChatMessagesRestricted()` returns false, as on WoW Forever). Elsewhere the line is primed: a small prompt shows the line and the next press of the Speak keybind sends it. A primed line expires after 8 seconds (adjustable).
 - FR23: A global mute toggle (slash command and minimap right click) pauses all triggers, e.g. during raids.
@@ -291,7 +291,7 @@ SpeakEasyDB = {
             options = { threshold = 30 },
             -- SPELL_CAST: spells = { { spell = "Fireball", id = 133, item = nil } }
             -- TARGET_NPC: npc = "Innkeeper", rank = "any", distanceMin = 0, distanceMax = 10
-            -- ZONE_ENTER: zone = "Stormwind City", subZone = "Trade District"
+            -- ZONE_ENTER: zone = "Stormwind City", subZone = "Trade District", delay = 0
             -- HEARTHSTONE_BOUND: location = "Goldshire"
             -- GATHER: profession = "Herbalism"
             sceneId = "combat",

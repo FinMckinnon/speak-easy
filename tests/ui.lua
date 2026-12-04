@@ -299,10 +299,13 @@ local zoneEditor = L.Editors.Trigger(nil)
 Find(zoneEditor, Labelled(L.Text.LABEL_EVENT))[1]:Fire("OnValueChanged", "ZONE_ENTER")
 Find(zoneEditor, Labelled(L.Text.LABEL_ZONE))[1]:Fire("OnTextChanged", "Stormwind")
 Find(zoneEditor, Labelled(L.Text.LABEL_SUBZONE))[1]:Fire("OnTextChanged", "Trade")
+local delaySlider = Find(zoneEditor, Labelled(L.Text.LABEL_ZONE_DELAY))[1]
+check(delaySlider ~= nil, "the zone event offers a delay")
+delaySlider:Fire("OnValueChanged", 6)
 Find(zoneEditor, Shows("Save"))[1]:Fire("OnClick")
 local zoneSaved = L.Db.Set().triggers[#L.Db.Set().triggers]
-check(zoneSaved.options.zone == "Stormwind" and zoneSaved.options.subZone == "Trade",
-    "the zone trigger saves its zone and subzone")
+check(zoneSaved.options.zone == "Stormwind" and zoneSaved.options.subZone == "Trade"
+    and zoneSaved.options.delay == 6, "the zone trigger saves its zone, subzone and delay")
 
 local gatherEditor = L.Editors.Trigger(nil)
 Find(gatherEditor, Labelled(L.Text.LABEL_EVENT))[1]:Fire("OnValueChanged", "GATHER")

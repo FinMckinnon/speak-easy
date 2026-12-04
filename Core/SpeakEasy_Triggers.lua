@@ -29,6 +29,7 @@ local lastFired = setmetatable({}, { __mode = "k" })
 local wasBelow = setmetatable({}, { __mode = "k" })
 local targetState = setmetatable({}, { __mode = "k" })
 local zoneState = setmetatable({}, { __mode = "k" })
+local pendingZones = setmetatable({}, { __mode = "k" })
 local lastAny = -math.huge
 
 local loaded = false
@@ -99,6 +100,15 @@ local function TargetMatches(trigger, context)
         and DistanceMatches(options, context.distance)
 end
 
+-- input: a zone trigger and a zone context
+-- output: true when the trigger's zone and subzone filters accept the place
+-- Checks the place itself, without the entry edge zone triggers fire on.
+local function ZoneApplies(trigger, context)
+    local options = trigger.options
+    return Contains(context.zone, options.zone)
+        and Contains(context.subZone, options.subZone)
+end
+
 -- input: a trigger and the event context
 -- output: true when this occurrence of the event applies to the trigger
 -- Checks a trigger's options against the event.
@@ -158,8 +168,7 @@ local function Matches(trigger, context)
             return true
         end
 
-        local matched = Contains(context.zone, options.zone)
-            and Contains(context.subZone, options.subZone)
+        local matched = ZoneApplies(trigger, context)
         local state = zoneState[trigger]
         if not state then
             state = {}
@@ -183,39 +192,23 @@ local function Matches(trigger, context)
     return true
 end
 
--- input: an event name from L.Db.EVENTS and a context table
--- output: nothing
--- Plays the first matching trigger that passes its cooldown and chance roll,
--- at most one line per globalTriggerGap seconds across every trigger.
-function L.Triggers.Fire(kind, context)
-    context = context or {}
-    local settings = L.Db.Settings()
-    local now = GetTime()
-
-    -- Matched for every trigger first, so low health state stays current even
-    -- while muted or inside the global gap.
-    local candidates = {}
-    local entries = {}
-    for _, trigger in ipairs(L.Db.Set().triggers) do
-        if trigger.event == kind then
-            local matched, entry = Matches(trigger, context)
-            if matched and trigger.enabled then
-                candidates[#candidates + 1] = trigger
-                entries[trigger] = entry
-            end
+-- input: a trigger
+-- output: true when it is still in the active set
+-- Guards a delayed fire against an edit or delete in the meantime.
+local function IsActive(trigger)
+    for _, current in ipairs(L.Db.Set().triggers) do
+        if current == trigger then
+            return true
         end
     end
+end
 
-    -- Spells are reported even with no trigger, to show they were seen.
-    if #candidates > 0 or kind == "SPELL_CAST" then
-        local what = context.spellName or context.profession or context.name
-            or context.location or context.zone or ""
-        Debug(L.Text.DEBUG_EVENT, L.Text["EVENT_" .. kind] or kind, L.Util.Escape(what), #candidates)
-    end
-
-    if #candidates == 0 then
-        return
-    end
+-- input: an event name, a context table, and the triggers that matched
+-- output: nothing
+-- Rolls chance and cooldown, then plays the first scene that can go out.
+local function Play(kind, context, candidates, entries)
+    local settings = L.Db.Settings()
+    local now = GetTime()
 
     if settings.triggersMuted then
         Debug(L.Text.DEBUG_MUTED)
@@ -255,6 +248,71 @@ function L.Triggers.Fire(kind, context)
             Debug(L.Text.DEBUG_SCENE, name, L.Util.Escape(scene.name), L.Text["DEBUG_WHY_" .. why] or why)
         end
     end
+end
+
+-- input: nothing
+-- output: nothing
+-- Plays zone triggers whose delay has passed, if the place still fits.
+function L.Triggers.PollPendingZones()
+    local now = GetTime()
+    for trigger, pending in pairs(pendingZones) do
+        if now >= pending.at then
+            pendingZones[trigger] = nil
+            if trigger.enabled and IsActive(trigger)
+                and ZoneApplies(trigger, { zone = GetZoneText(), subZone = GetSubZoneText() }) then
+                Play("ZONE_ENTER", pending.context, { trigger }, {})
+            end
+        end
+    end
+end
+
+-- input: an event name from L.Db.EVENTS and a context table
+-- output: nothing
+-- Plays the first matching trigger that passes its cooldown and chance roll,
+-- at most one line per globalTriggerGap seconds across every trigger.
+function L.Triggers.Fire(kind, context)
+    context = context or {}
+    local settings = L.Db.Settings()
+    local now = GetTime()
+
+    -- Matched for every trigger first, so low health state stays current even
+    -- while muted or inside the global gap.
+    local candidates = {}
+    local entries = {}
+    for _, trigger in ipairs(L.Db.Set().triggers) do
+        if trigger.event == kind then
+            local matched, entry = Matches(trigger, context)
+            if matched and trigger.enabled then
+                local delay = kind == "ZONE_ENTER" and (trigger.options.delay or 0) or 0
+                if delay > 0 then
+                    if not settings.triggersMuted then
+                        pendingZones[trigger] = { at = now + delay, context = context }
+                        Debug(L.Text.DEBUG_DELAY, L.Editors.EventText(trigger), delay)
+                    end
+                else
+                    pendingZones[trigger] = nil
+                    candidates[#candidates + 1] = trigger
+                    entries[trigger] = entry
+                end
+            elseif kind == "ZONE_ENTER" and not ZoneApplies(trigger, context) then
+                -- Left the place before a delayed line came due.
+                pendingZones[trigger] = nil
+            end
+        end
+    end
+
+    -- Spells are reported even with no trigger, to show they were seen.
+    if #candidates > 0 or kind == "SPELL_CAST" then
+        local what = context.spellName or context.profession or context.name
+            or context.location or context.zone or ""
+        Debug(L.Text.DEBUG_EVENT, L.Text["EVENT_" .. kind] or kind, L.Util.Escape(what), #candidates)
+    end
+
+    if #candidates == 0 then
+        return
+    end
+
+    Play(kind, context, candidates, entries)
 end
 
 -- input: true to mute every trigger
@@ -541,24 +599,25 @@ frame:SetScript("OnEvent", L.Util.Safe(function(_, event, ...)
 end))
 
 -- A target only changes when you pick one, so a slow poll watches the
--- distance to the one you have. That lets a range band fire as you walk.
+-- distance to the one you have. The same poll releases delayed zone triggers.
 local TARGET_POLL = 0.5
-local targetPollElapsed = 0
-local targetPoll = CreateFrame("Frame")
-targetPoll:SetScript("OnUpdate", L.Util.Safe(function(_, elapsed)
+local pollElapsed = 0
+local poll = CreateFrame("Frame")
+poll:SetScript("OnUpdate", L.Util.Safe(function(_, elapsed)
     if not loaded then
         return
     end
 
-    targetPollElapsed = targetPollElapsed + (elapsed or 0)
-    if targetPollElapsed < TARGET_POLL then
+    pollElapsed = pollElapsed + (elapsed or 0)
+    if pollElapsed < TARGET_POLL then
         return
     end
 
-    targetPollElapsed = 0
+    pollElapsed = 0
+    L.Triggers.PollPendingZones()
 
-    -- Only run while a target trigger exists, so an empty trigger list costs
-    -- nothing.
+    -- Only poll the target while a target trigger exists, so an empty trigger
+    -- list costs nothing.
     for _, trigger in ipairs(L.Db.Set().triggers) do
         if trigger.event == "TARGET_NPC" then
             L.Triggers.PollTarget()

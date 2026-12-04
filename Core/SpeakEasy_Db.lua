@@ -271,6 +271,7 @@ local function CleanTrigger(trigger)
     elseif event == "ZONE_ENTER" then
         clean.options.zone = Filter(options.zone, 64)
         clean.options.subZone = Filter(options.subZone, 64)
+        clean.options.delay = math.floor(Number(options.delay, 0, 60, 0))
     elseif event == "HEARTHSTONE_BOUND" then
         clean.options.location = Filter(options.location, 64)
     elseif event == "GATHER" then
