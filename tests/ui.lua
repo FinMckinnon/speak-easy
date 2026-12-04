@@ -277,6 +277,46 @@ check(#L.Db.Set().triggers == triggerCount + 1 and #saved.options.spells == 2 an
     "trigger saved with its list and defaults")
 check(L.Editors.EventText(saved):find("and 1 more", 1, true) ~= nil, "the trigger row says how many more spells it watches")
 
+print("Scenario trigger editor")
+local scenarioCount = #L.Db.Set().triggers
+local targetEditor = L.Editors.Trigger(nil)
+Find(targetEditor, Labelled(L.Text.LABEL_EVENT))[1]:Fire("OnValueChanged", "TARGET_NPC")
+local npcBox = Find(targetEditor, Labelled(L.Text.LABEL_NPC))[1]
+check(npcBox ~= nil and Find(targetEditor, Labelled(L.Text.LABEL_NPC_RANK))[1] ~= nil
+    and Find(targetEditor, Labelled(L.Text.LABEL_DISTANCE_MIN))[1] ~= nil
+    and Find(targetEditor, Labelled(L.Text.LABEL_DISTANCE_MAX))[1] ~= nil,
+    "the target event offers a name, a rank and a distance band")
+npcBox:Fire("OnTextChanged", "Thrall")
+Find(targetEditor, Labelled(L.Text.LABEL_NPC_RANK))[1]:Fire("OnValueChanged", "elite")
+Find(targetEditor, Labelled(L.Text.LABEL_DISTANCE_MAX))[1]:Fire("OnValueChanged", 10)
+Find(targetEditor, Shows("Save"))[1]:Fire("OnClick")
+local targetSaved = L.Db.Set().triggers[#L.Db.Set().triggers]
+check(#L.Db.Set().triggers == scenarioCount + 1 and targetSaved.options.npc == "Thrall"
+    and targetSaved.options.rank == "elite" and targetSaved.options.distanceMax == 10,
+    "the target trigger saves its name, rank and range")
+
+local zoneEditor = L.Editors.Trigger(nil)
+Find(zoneEditor, Labelled(L.Text.LABEL_EVENT))[1]:Fire("OnValueChanged", "ZONE_ENTER")
+Find(zoneEditor, Labelled(L.Text.LABEL_ZONE))[1]:Fire("OnTextChanged", "Stormwind")
+Find(zoneEditor, Labelled(L.Text.LABEL_SUBZONE))[1]:Fire("OnTextChanged", "Trade")
+Find(zoneEditor, Shows("Save"))[1]:Fire("OnClick")
+local zoneSaved = L.Db.Set().triggers[#L.Db.Set().triggers]
+check(zoneSaved.options.zone == "Stormwind" and zoneSaved.options.subZone == "Trade",
+    "the zone trigger saves its zone and subzone")
+
+local gatherEditor = L.Editors.Trigger(nil)
+Find(gatherEditor, Labelled(L.Text.LABEL_EVENT))[1]:Fire("OnValueChanged", "GATHER")
+Find(gatherEditor, Labelled(L.Text.LABEL_PROFESSION))[1]:Fire("OnValueChanged", "Mining")
+Find(gatherEditor, Shows("Save"))[1]:Fire("OnClick")
+local gatherSaved = L.Db.Set().triggers[#L.Db.Set().triggers]
+check(gatherSaved.options.profession == "Mining", "the gather trigger saves its profession")
+
+local bindEditor = L.Editors.Trigger(nil)
+Find(bindEditor, Labelled(L.Text.LABEL_EVENT))[1]:Fire("OnValueChanged", "HEARTHSTONE_BOUND")
+check(Find(bindEditor, Labelled(L.Text.LABEL_BIND_LOCATION))[1] ~= nil,
+    "the hearthstone event offers a location")
+Find(bindEditor, Shows("Cancel"))[1]:Fire("OnClick")
+
 print("Triggers tab")
 tabs:SelectTab("triggers")
 local triggerRows = Find(tabs, OfType("SpeakEasyRow"))
@@ -287,8 +327,9 @@ check(triggerRows[2].actionButtons[1].label.text == "Edit" and triggerRows[2].ac
 Act(triggerRows[2], 1)
 check(_G.SpeakEasyTriggerEditor ~= nil, "a row's Edit opens that trigger")
 L.Editors.CloseAll()
+local triggersBeforeDelete = #L.Db.Set().triggers
 Act(Find(tabs, OfType("SpeakEasyRow"))[2], 2)
-check(#L.Db.Set().triggers == triggerCount, "a row's Delete removes that trigger")
+check(#L.Db.Set().triggers == triggersBeforeDelete - 1, "a row's Delete removes that trigger")
 tabs:SelectTab("scenes")
 
 print("Scenes")

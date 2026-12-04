@@ -22,7 +22,7 @@ SpeakEasy is a World of Warcraft addon that brings your character to life. Hold 
 - **Lines that don't repeat**: every line in a scene gets said once before any comes round again, and never the same one twice in a row.
 - **Bar buttons**: drag a scene onto your action bar and pick any icon for it. Each press says the next line.
 - **Variables**: drop in your target's name, the zone, the time of day and more from a menu while you write.
-- **Triggers**: play a scene when you enter combat, cast a spell, eat or drink, mount up, die, reach an inn or city, or target an NPC.
+- **Triggers**: play a scene when you enter combat, cast a spell, gather herbs or ore, eat or drink, mount up, die, reach an inn or city, set your hearthstone, or target an NPC such as a boss or an innkeeper.
 - **Emotes with lines**: give a line its own emote, or a scene a default one, so your character waves as they say hello.
 
 ## Getting started
@@ -44,7 +44,15 @@ Yes. Make a scene with one line, set its channel to Party, Raid, Instance or Aut
 
 ### Can my character speak automatically in combat?
 
-Yes, with triggers. Party, raid and instance lines go out straight away. Outside instances, the game only lets Say, Yell and Emote go out from a key press, so those lines wait and go out with your next key press, usually your next ability. If you'd rather choose when they go out, switch to a Speak key on the Hotkeys tab.
+Yes, with triggers. Party, raid and instance lines go out straight away. On Retail and Classic Era, outside instances the game only lets Say, Yell and Emote go out from a key press, so those lines wait and go out with your next key press, usually your next ability. On WoW Forever and tournament realms, which allow addon chat, trigger lines go out at once. If you'd rather choose when they go out, switch to a Speak key on the Hotkeys tab.
+
+### How do I react to a boss or an innkeeper?
+
+Make a trigger with the **Target an NPC** event. Type part of the NPC's name, such as "Innkeeper" or "Thrall", choose a rank if you only want elites or rares, and set a distance band in yards. The scene plays when you target an NPC that fits, or when you walk into range while keeping it targeted. Leave the farthest distance at 0 for no upper limit, and the closest at 0 to allow any distance.
+
+### How do I react to a city or a gathering profession?
+
+Use **Enter a zone** with part of a zone or subzone name, so a line plays when you walk into Stormwind or into its Trade District. Use **Gather** to pick herbalism, mining, skinning or fishing, or leave it on any gathering. **Set your hearthstone** can match part of the inn's location, and **Cast a spell** matches by spell id as well as name.
 
 ### Why didn't my trigger say anything?
 

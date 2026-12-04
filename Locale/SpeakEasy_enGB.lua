@@ -103,6 +103,14 @@ L.Text = {
     LABEL_PRIME_TIMEOUT = "A waiting line is dropped after (seconds)",
     LABEL_GLOBAL_GAP = "Seconds between any two trigger lines",
     LABEL_TARGET_FALLBACK = "{targetName} with no target",
+    LABEL_NPC = "NPC name (part of a name is enough)",
+    LABEL_NPC_RANK = "NPC rank",
+    LABEL_DISTANCE_MIN = "Closest (yards, 0 = any)",
+    LABEL_DISTANCE_MAX = "Farthest (yards, 0 = any)",
+    LABEL_ZONE = "Zone or city (part of a name is enough)",
+    LABEL_SUBZONE = "Subzone (part of a name is enough)",
+    LABEL_BIND_LOCATION = "Hearthstone location (part of a name is enough)",
+    LABEL_PROFESSION = "Gathering profession",
     LABEL_WHEEL_PAGES = "Pages",
     LABEL_WHEEL_SIZE = "Wheel size",
     LABEL_WHEEL_REMEMBER = "Open the wheel on the last page used (off: always page 1)",
@@ -116,6 +124,9 @@ L.Text = {
     HINT_TRIGGERS = "Triggers play a scene when something happens. Outside instances the game "
         .. "only allows Say, Yell and Emote from a key press, so those lines go out with your next key "
         .. "press (see Hotkeys).",
+    HINT_TRIGGERS_FREE = "Triggers play a scene when something happens: entering combat, casting a "
+        .. "spell, gathering, targeting a boss or an innkeeper, walking into a city, binding your "
+        .. "hearthstone, and more.",
     HINT_NO_TRIGGERS = "No triggers yet.",
     HINT_TEST = "Prints to your chat only",
     HINT_WHEEL = "Hold the key, point at a slot and let go. Let go in the middle to cancel. "
@@ -202,7 +213,26 @@ L.Text = {
     EVENT_MOUNT = "Mount up",
     EVENT_REST_AREA = "Enter a rest area",
     EVENT_TARGET_NPC = "Target an NPC",
+    EVENT_GATHER = "Gather",
+    EVENT_ZONE_ENTER = "Enter a zone",
+    EVENT_HEARTHSTONE_BOUND = "Set your hearthstone",
     EVENT_BELOW = "(below %s%%)",
+    EVENT_NAMED_NPC = "named %s",
+    EVENT_DISTANCE_BAND = "%d-%d yd",
+    EVENT_DISTANCE_MIN = "%d+ yd",
+    EVENT_ZONE = "in %s",
+    EVENT_SUBZONE = "in %s",
+    EVENT_ZONE_BOTH = "in %s, %s",
+    EVENT_AT = "at %s",
+    RANK_ANY = "Any NPC",
+    RANK_ELITE = "Elite or boss",
+    RANK_RARE = "Rare",
+    RANK_NORMAL = "Normal",
+    PROFESSION_ANY = "Any gathering",
+    PROFESSION_HERBALISM = "Herbalism",
+    PROFESSION_MINING = "Mining",
+    PROFESSION_SKINNING = "Skinning",
+    PROFESSION_FISHING = "Fishing",
 
     -- Variables, as shown in the Insert variable menu
     VARIABLE_ITEM = "%s  %s  (%s)",

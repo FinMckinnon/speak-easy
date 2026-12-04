@@ -410,6 +410,190 @@ M.spells[433] = "Food"
 M.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "guid", 433)
 check(LastSent().text == "Mmm, Haunch of Meat.", "eating the item fires its trigger and fills {itemName}")
 
+Triggers({ { event = "SPELL_CAST", sceneId = "growl", options = { spells = { { spell = "Fireball", id = 133 } } } } })
+sentBefore = #M.sent
+M.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "guid", 133)
+check(#M.sent == sentBefore + 1, "a spell trigger also matches by spell id")
+
+NewScene("Legacy", { "old" }, { channel = "PARTY", cooldown = 0 })
+Triggers({ { event = "SPELL_CAST", sceneId = "legacy", options = { spells = { { spell = "Old Spell" } } } } })
+GetSpellInfo = function(id) if id == 999 then return "Old Spell" end end
+sentBefore = #M.sent
+M.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "guid", 999)
+check(#M.sent == sentBefore + 1, "a spell whose name only the old API knows still fires")
+GetSpellInfo = nil
+
+print("Scenario triggers")
+NewScene("Boss", { "A boss!" }, { channel = "PARTY", cooldown = 0 })
+Triggers({ { event = "TARGET_NPC", sceneId = "boss", options = { rank = "elite", distanceMin = 30, distanceMax = 45 } } })
+M.units.target = { name = "Oggleflint", classification = "elite", guid = "npc-boss", distance = 20 }
+M.now = M.now + 100
+sentBefore = #M.sent
+L.Triggers.PollTarget()
+check(#M.sent == sentBefore, "a boss inside pull range does not fire")
+M.units.target.distance = 35
+L.Triggers.PollTarget()
+check(#M.sent == sentBefore + 1, "a boss just outside pull range fires")
+L.Triggers.PollTarget()
+check(#M.sent == sentBefore + 1, "staying at the same range does not fire again")
+M.units.target.distance = 20
+L.Triggers.PollTarget()
+M.now = M.now + 100
+M.units.target.distance = 35
+L.Triggers.PollTarget()
+check(#M.sent == sentBefore + 2, "walking out of range and back in fires again")
+M.units.target = nil
+L.Triggers.PollTarget()
+
+M.units.target = { name = "Oggleflint", classification = "elite", guid = "npc-boss", creatureID = 1234 }
+M.closestPositions = { [1234] = 35 }
+M.now = M.now + 100
+sentBefore = #M.sent
+L.Triggers.PollTarget()
+check(#M.sent == sentBefore + 1, "an unchecked squared distance falls back to the closest creature")
+M.closestPositions = nil
+M.units.target = nil
+L.Triggers.PollTarget()
+
+M.units.target = { name = "Oggleflint", classification = "elite", guid = "npc-boss", creatureID = 5678 }
+M.positions = { player = { 0, 0, 1 }, target = { 0, 35, 1 } }
+M.now = M.now + 100
+sentBefore = #M.sent
+L.Triggers.PollTarget()
+check(#M.sent == sentBefore + 1, "world positions measure the target when nothing else does")
+M.positions = nil
+M.units.target = nil
+L.Triggers.PollTarget()
+
+NewScene("Thrall", { "Thrall!" }, { channel = "PARTY", cooldown = 0 })
+Triggers({ { event = "TARGET_NPC", sceneId = "thrall", options = { npc = "thrall", distanceMax = 10 } } })
+M.units.target = { name = "Thrall", classification = "normal", guid = "npc-thrall", distance = 20 }
+M.now = M.now + 100
+sentBefore = #M.sent
+L.Triggers.PollTarget()
+check(#M.sent == sentBefore, "an important NPC out of reach does not fire")
+M.units.target.distance = 8
+L.Triggers.PollTarget()
+check(#M.sent == sentBefore + 1, "the important NPC in reach fires")
+
+NewScene("Inn", { "An inn!" }, { channel = "PARTY", cooldown = 0 })
+Triggers({ { event = "TARGET_NPC", sceneId = "inn", options = { npc = "Innkeeper", distanceMax = 10 } } })
+M.units.target = { name = "Innkeeper Farley", classification = "normal", guid = "npc-inn", distance = 6 }
+M.now = M.now + 100
+sentBefore = #M.sent
+L.Triggers.PollTarget()
+check(#M.sent == sentBefore + 1, "an innkeeper in reach fires by part of a name")
+M.units.target = nil
+L.Triggers.PollTarget()
+
+NewScene("City", { "The city!" }, { channel = "PARTY", cooldown = 0 })
+Triggers({ { event = "ZONE_ENTER", sceneId = "city", options = { zone = "Stormwind" } } })
+M.zone, M.subZone = "Elwynn Forest", "Goldshire"
+M.Fire("ZONE_CHANGED")
+M.now = M.now + 100
+sentBefore = #M.sent
+M.zone, M.subZone = "Stormwind City", "Trade District"
+M.Fire("ZONE_CHANGED")
+check(#M.sent == sentBefore + 1, "walking into the city fires")
+M.Fire("ZONE_CHANGED")
+check(#M.sent == sentBefore + 1, "the same zone change does not fire twice")
+M.now = M.now + 100
+M.subZone = "Cathedral Square"
+M.Fire("ZONE_CHANGED")
+check(#M.sent == sentBefore + 1, "moving between city districts does not fire again")
+M.zone, M.subZone = "Elwynn Forest", "Goldshire"
+M.Fire("ZONE_CHANGED")
+M.now = M.now + 100
+M.zone, M.subZone = "Stormwind City", "Trade District"
+M.Fire("ZONE_CHANGED")
+check(#M.sent == sentBefore + 2, "leaving and coming back to the city fires again")
+
+Triggers({ { event = "ZONE_ENTER", sceneId = "city", options = { subZone = "Trade" } } })
+M.zone, M.subZone = "Stormwind City", "Cathedral Square"
+M.Fire("ZONE_CHANGED")
+M.now = M.now + 100
+sentBefore = #M.sent
+M.zone, M.subZone = "Stormwind City", "Trade District"
+M.Fire("ZONE_CHANGED")
+check(#M.sent == sentBefore + 1, "a subzone filter matches part of the subzone")
+M.zone, M.subZone = "Elwynn Forest", "Goldshire"
+
+NewScene("Home", { "Home!" }, { channel = "PARTY", cooldown = 0 })
+Triggers({ { event = "HEARTHSTONE_BOUND", sceneId = "home", options = { location = "Goldshire" } } })
+M.bindLocation = "Stormwind City"
+M.now = M.now + 100
+sentBefore = #M.sent
+M.Fire("HEARTHSTONE_BOUND")
+check(#M.sent == sentBefore, "binding elsewhere does not fire")
+M.bindLocation = "Goldshire"
+M.Fire("HEARTHSTONE_BOUND")
+check(#M.sent == sentBefore + 1, "binding at the chosen inn fires")
+
+NewScene("Pick", { "Herbs!" }, { channel = "PARTY", cooldown = 0 })
+Triggers({ { event = "GATHER", sceneId = "pick", options = { profession = "Herbalism" } } })
+M.spells[2366] = "Herbalism"
+M.spells[2575] = "Mining"
+M.now = M.now + 100
+sentBefore = #M.sent
+M.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "guid", 2575)
+check(#M.sent == sentBefore, "mining does not fire a herbalism trigger")
+M.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "guid", 2366)
+check(#M.sent == sentBefore + 1, "herbalism fires a gathering trigger")
+
+Triggers({ { event = "GATHER", sceneId = "pick", options = {} } })
+M.now = M.now + 100
+sentBefore = #M.sent
+M.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "guid", 2575)
+check(#M.sent == sentBefore + 1, "a gathering trigger with no profession catches any gather")
+
+M.spells[99999] = "Herbalism"
+M.now = M.now + 100
+sentBefore = #M.sent
+M.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "guid", 99999)
+check(#M.sent == sentBefore + 1, "a gathering rank the list does not name still gathers by name")
+
+check(L.Editors.EventText({ event = "TARGET_NPC", options = { npc = "Thrall", distanceMax = 10 } }):find("Thrall", 1, true),
+    "target event text names the NPC")
+check(L.Editors.EventText({ event = "GATHER", options = { profession = "Mining" } }):find("Mining", 1, true),
+    "gather event text names the profession")
+check(L.Editors.EventText({ event = "ZONE_ENTER", options = { zone = "Stormwind", subZone = "Trade" } }):find("Stormwind", 1, true),
+    "zone event text names the zone")
+check(L.Editors.EventText({ event = "HEARTHSTONE_BOUND", options = { location = "Goldshire" } }):find("Goldshire", 1, true),
+    "hearthstone event text names the location")
+
+L.Db.Set().triggers = { { event = "TARGET_NPC", sceneId = "boss", chance = 100, cooldown = 0, enabled = true,
+    options = { npc = "  Thrall  ", rank = "nope", distanceMin = 10, distanceMax = 5 } } }
+L.Db.Load()
+local cleaned = L.Db.Set().triggers[1].options
+check(cleaned.npc == "Thrall" and cleaned.rank == "any" and cleaned.distanceMax == 10,
+    "target options are trimmed, clamped and defaulted")
+
+NewScene("Open", { "open" }, { channel = "SAY", cooldown = 0 })
+Triggers({ { event = "ENTER_COMBAT", sceneId = "open" } })
+C_ChatInfo = { AreOutgoingAddonChatMessagesRestricted = function() return false end }
+M.now = M.now + 100
+sentBefore = #M.sent
+M.Fire("PLAYER_REGEN_DISABLED")
+check(#M.sent == sentBefore + 1 and LastSent().channel == "SAY" and L.Prime.Pending() == nil,
+    "a client that allows addon chat sends Say trigger lines at once")
+
+C_ChatInfo = { AreOutgoingAddonChatMessagesRestricted = function() return true end }
+M.now = M.now + 100
+sentBefore = #M.sent
+M.Fire("PLAYER_REGEN_DISABLED")
+check(#M.sent == sentBefore and L.Prime.Pending() == "open",
+    "a client that restricts addon chat still primes Say trigger lines")
+C_ChatInfo = nil
+L.Prime.Clear()
+
+Triggers({ { event = "ENTER_COMBAT", sceneId = "shout" } })
+M.now = M.now + 100
+sentBefore = #M.sent
+M.Fire("PLAYER_REGEN_DISABLED")
+check(#M.sent == sentBefore and L.Prime.Pending() == "hey",
+    "without the API, Say trigger lines still wait for a key press")
+L.Prime.Clear()
+
 print("Trigger debugging")
 SlashCmdList.SPEAKEASY("debug")
 check(L.Triggers.debug, "/speakeasy debug turns debugging on")

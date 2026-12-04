@@ -141,6 +141,23 @@ function L.Compat.SendChat(text, channel)
     send(text, channel)
 end
 
+-- input: nothing
+-- output: true when Say, Yell and Emote lines need a key press outdoors
+-- Asks the client whether addons may send chat. Retail restricts it; Forever
+-- and tournament realms allow it, so their trigger lines go out straight away.
+function L.Compat.ChatNeedsKeyPress()
+    local api = C_ChatInfo and C_ChatInfo.AreOutgoingAddonChatMessagesRestricted
+    if api then
+        local ok, restricted = pcall(api)
+        if ok and restricted ~= nil and not L.Compat.IsSecret(restricted) then
+            return restricted and true or false
+        end
+    end
+
+    -- Clients without the API are the ones with the old Say and Yell restriction.
+    return true
+end
+
 -- input: an emote token such as "WAVE"
 -- output: nothing
 -- Performs a built in emote.
@@ -214,7 +231,8 @@ end
 
 -- input: text typed or shift-clicked into a spell box: a spell or item link,
 --        or a name
--- output: the spell name to watch for, and the item's name when it came from an item
+-- output: the spell name to watch for, the item's name when it came from an
+--         item, and the spell's id when the client gives one
 -- Using an item casts a spell (eating casts "Food"), so an item becomes the
 -- spell it casts.
 function L.Compat.SpellOrItem(text)
@@ -223,11 +241,18 @@ function L.Compat.SpellOrItem(text)
 
     local getItemSpell = (C_Item and C_Item.GetItemSpell) or GetItemSpell
     if kind == "spell" then
-        return L.Compat.SpellName(id) or shown, nil
+        return L.Compat.SpellName(id) or shown, nil, id
     elseif kind == "item" or not kind then
-        local spell = getItemSpell and getItemSpell(id or shown)
+        local spell, spellID
+        if getItemSpell then
+            local ok, first, second = pcall(getItemSpell, id or shown)
+            if ok then
+                spell, spellID = first, second
+            end
+        end
+
         if spell then
-            return spell, shown
+            return spell, shown, spellID
         end
     end
 
@@ -502,9 +527,18 @@ function L.Compat.SpellName(spellID)
 
     local name
     if C_Spell and C_Spell.GetSpellName then
-        name = C_Spell.GetSpellName(spellID)
-    elseif GetSpellInfo then
-        name = (GetSpellInfo(spellID))
+        local ok, spell = pcall(C_Spell.GetSpellName, spellID)
+        if ok then
+            name = spell
+        end
+    end
+
+    -- Some clients keep C_Spell but answer only through the old function.
+    if not name and GetSpellInfo then
+        local ok, spell = pcall(GetSpellInfo, spellID)
+        if ok then
+            name = spell
+        end
     end
 
     if L.Compat.IsSecret(name) then
@@ -512,6 +546,53 @@ function L.Compat.SpellName(spellID)
     end
 
     return name
+end
+
+-- Spells that gathering professions cast, by profession. Higher ranks share
+-- the base spell's name, so a name match catches ranks not listed here.
+local GATHER_SPELLS = {
+    Herbalism = { 2366, 2368, 3570, 11993, 28695, 50300, 74519 },
+    Mining = { 2575, 2576, 3564, 10248, 29354, 50310, 74517 },
+    Skinning = { 8613, 8617, 8618, 10768, 32678, 50305, 74522 },
+    Fishing = { 7620, 7731, 7732, 18248, 33095, 51294, 88868 },
+}
+local gatherByID, gatherByName = {}, {}
+local gatherNamesReady = false
+for profession, ids in pairs(GATHER_SPELLS) do
+    for _, id in ipairs(ids) do
+        gatherByID[id] = profession
+    end
+end
+
+-- input: nothing
+-- output: nothing
+-- Fills the name table once the client knows every listed spell's name, and
+-- tries again on a later cast if spell data was still loading.
+local function FillGatherNames()
+    gatherNamesReady = true
+    for id, profession in pairs(gatherByID) do
+        local spell = L.Compat.SpellName(id)
+        if spell then
+            gatherByName[spell] = profession
+        else
+            gatherNamesReady = false
+        end
+    end
+end
+
+-- input: a spell id and its name, when known
+-- output: the gathering profession it belongs to, or nil
+-- Tells whether a completed cast was a gather.
+function L.Compat.GatherProfession(spellID, name)
+    if spellID and gatherByID[spellID] then
+        return gatherByID[spellID]
+    end
+
+    if not gatherNamesReady then
+        FillGatherNames()
+    end
+
+    return name and gatherByName[name] or nil
 end
 
 -- input: nothing
@@ -529,6 +610,131 @@ function L.Compat.HealthPercent()
     end
 
     return math.floor(health / maximum * 100 + 0.5)
+end
+
+-- input: a unit
+-- output: its creature id, or nil when the client does not give one
+-- Reads a target's creature id for the distance fallbacks.
+function L.Compat.UnitCreatureID(unit)
+    if not UnitCreatureID then
+        return nil
+    end
+
+    local ok, id = pcall(UnitCreatureID, unit)
+    if ok and id and not L.Compat.IsSecret(id) then
+        return id
+    end
+end
+
+-- input: a unit
+-- output: its world position and map, or nil when the client hides it
+-- Reads coordinates without letting a secret value raise an error.
+function L.Compat.UnitPosition(unit)
+    if not UnitPosition then
+        return nil
+    end
+
+    local ok, x, y, _, map = pcall(UnitPosition, unit)
+    if not ok or not x or not y then
+        return nil
+    end
+
+    if L.Compat.IsSecret(x) or L.Compat.IsSecret(y) or L.Compat.IsSecret(map) then
+        return nil
+    end
+
+    return x, y, map
+end
+
+-- input: a unit
+-- output: its distance in yards, or nil when this client cannot measure it
+-- Reads the exact distance for target triggers. Forever leaves an NPC
+-- target unchecked, so two other clientside readings are tried after it.
+function L.Compat.UnitDistance(unit)
+    if UnitDistanceSquared then
+        local ok, squared, checked = pcall(UnitDistanceSquared, unit)
+        if ok and not L.Compat.IsSecret(checked) and checked == true
+            and not L.Compat.IsSecret(squared) then
+            return squared and math.sqrt(squared) or nil
+        end
+    end
+
+    -- The closest creature with the target's id, in linear yards.
+    local creatureID = L.Compat.UnitCreatureID(unit)
+    if creatureID and ClosestUnitPosition then
+        local ok, _, _, distance = pcall(ClosestUnitPosition, creatureID)
+        if ok and distance and not L.Compat.IsSecret(distance) then
+            return distance
+        end
+    end
+
+    -- Last, subtract world positions when the client gives both.
+    local x1, y1, map1 = L.Compat.UnitPosition("player")
+    local x2, y2, map2 = L.Compat.UnitPosition(unit)
+    if x1 and x2 and (map1 == nil or map2 == nil or map1 == map2) then
+        local dx, dy = x2 - x1, y2 - y1
+        if not L.Compat.IsSecret(dx) and not L.Compat.IsSecret(dy) then
+            return math.sqrt(dx * dx + dy * dy)
+        end
+    end
+end
+
+-- input: a unit
+-- output: its name, or nil when the client hides it
+-- Reads a unit name without letting a secret value raise an error.
+function L.Compat.UnitName(unit)
+    if not UnitName then
+        return nil
+    end
+
+    local ok, name = pcall(UnitName, unit)
+    if ok and not L.Compat.IsSecret(name) then
+        return name
+    end
+end
+
+-- input: a unit
+-- output: its classification, such as "elite" or "worldboss"
+-- Reads a unit's rank, treating an unknown one as a normal NPC.
+function L.Compat.UnitClassification(unit)
+    if not UnitClassification then
+        return "normal"
+    end
+
+    local ok, classification = pcall(UnitClassification, unit)
+    if ok and classification and not L.Compat.IsSecret(classification) then
+        return classification
+    end
+
+    return "normal"
+end
+
+-- input: a unit
+-- output: its GUID, or nil when the client does not give one
+-- Reads a target's identity so a new target starts a target trigger afresh.
+function L.Compat.UnitGUID(unit)
+    if not UnitGUID then
+        return nil
+    end
+
+    local ok, guid = pcall(UnitGUID, unit)
+    if ok and not L.Compat.IsSecret(guid) then
+        return guid
+    end
+end
+
+-- input: nothing
+-- output: where your hearthstone is set, or nil when the client does not say
+-- Reads the bind location for hearthstone triggers.
+function L.Compat.BindLocation()
+    if not GetBindLocation then
+        return nil
+    end
+
+    local ok, location = pcall(GetBindLocation)
+    if ok and not L.Compat.IsSecret(location) then
+        return location
+    end
 end
 
 local emoteNames, emoteOrder

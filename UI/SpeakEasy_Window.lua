@@ -507,7 +507,8 @@ local function BuildTriggersTab(container)
     local scroll = L.UI.Scroll(container)
     local triggers = L.Db.Set().triggers
 
-    local box = L.UI.Section(scroll, L.Text.HEADING_TRIGGERS, L.Text.HINT_TRIGGERS)
+    local hint = L.Compat.ChatNeedsKeyPress() and L.Text.HINT_TRIGGERS or L.Text.HINT_TRIGGERS_FREE
+    local box = L.UI.Section(scroll, L.Text.HEADING_TRIGGERS, hint)
     L.UI.Button(box, L.Text.BUTTON_NEW_TRIGGER, 0.2, function()
         L.Editors.Trigger(nil)
     end, "primary")

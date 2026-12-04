@@ -17,7 +17,15 @@ L.Db.MAX_TRIGGER_SPELLS = 50
 L.Db.EMOTE_SLOT = "emote:"
 
 L.Db.CHANNELS = { "SAY", "EMOTE", "YELL", "PARTY", "RAID", "INSTANCE_CHAT", "AUTO" }
-L.Db.EVENTS = { "ENTER_COMBAT", "LEAVE_COMBAT", "LOW_HEALTH", "DEATH", "SPELL_CAST", "EAT_DRINK", "MOUNT", "REST_AREA", "TARGET_NPC" }
+L.Db.EVENTS = {
+    "ENTER_COMBAT", "LEAVE_COMBAT", "LOW_HEALTH", "DEATH",
+    "SPELL_CAST", "EAT_DRINK", "GATHER", "MOUNT",
+    "REST_AREA", "TARGET_NPC", "ZONE_ENTER", "HEARTHSTONE_BOUND",
+}
+-- What a target trigger can ask for: any NPC, elites and bosses, rares, or normals.
+L.Db.RANKS = { "any", "elite", "rare", "normal" }
+-- What a gathering trigger can ask for.
+L.Db.PROFESSIONS = { "any", "Herbalism", "Mining", "Skinning", "Fishing" }
 
 -- Words /speakeasy treats as commands, so no scene id may take them.
 local RESERVED_IDS = { mute = true, speak = true, debug = true }
@@ -51,6 +59,8 @@ end
 
 local VALID_CHANNEL = SetOf(L.Db.CHANNELS)
 local VALID_EVENT = SetOf(L.Db.EVENTS)
+local VALID_RANK = SetOf(L.Db.RANKS)
+local VALID_PROFESSION = SetOf(L.Db.PROFESSIONS)
 local VALID_PAGE_KEY = SetOf(L.Db.PAGE_KEYS)
 
 -- input: nothing
@@ -100,6 +110,19 @@ end
 -- Reads a stored string safely.
 local function Text(value, limit)
     return type(value) == "string" and L.Util.Cut(value, limit) or nil
+end
+
+-- input: a value and a byte limit
+-- output: the trimmed value, or nil when it is blank
+-- Reads a stored name filter, where an empty box means "any".
+local function Filter(value, limit)
+    local text = Text(value, limit)
+    if text then
+        text = strtrim(text)
+        if text ~= "" then
+            return text
+        end
+    end
 end
 
 -- input: a value, bounds and a default
@@ -199,38 +222,62 @@ local function CleanTrigger(trigger)
         return nil
     end
 
+    local event = trigger.event
     local options = type(trigger.options) == "table" and trigger.options or {}
-
-    -- A trigger keeps only the options its own event uses, so ones left from
-    -- another event (say an item, after switching to eat or drink) cannot linger.
-    local isSpell = trigger.event == "SPELL_CAST"
-
-    -- Spell triggers watch a list of spells, each perhaps from an item. Ones
-    -- saved before the list held a single spell and item directly.
-    local stored = type(options.spells) == "table" and options.spells or {}
-    if type(options.spell) == "string" and #stored == 0 then
-        stored = { { spell = options.spell, item = options.item } }
-    end
-
-    local spells = {}
-    for _, entry in ipairs(isSpell and stored or {}) do
-        local spell = type(entry) == "table" and Text(entry.spell, 64)
-        if spell and strtrim(spell) ~= "" and #spells < L.Db.MAX_TRIGGER_SPELLS then
-            spells[#spells + 1] = { spell = spell, item = Text(entry.item, 64) }
-        end
-    end
-
-    return {
-        event = trigger.event,
+    local clean = {
+        event = event,
         sceneId = Text(trigger.sceneId, 64) or "",
         chance = Number(trigger.chance, 0, 100, 30),
         cooldown = Number(trigger.cooldown, 0, 3600, 60),
         enabled = trigger.enabled ~= false,
-        options = {
-            threshold = Number(options.threshold, 1, 99, 30),
-            spells = isSpell and spells or nil,
-        },
+        options = {},
     }
+
+    -- A trigger keeps only the options its own event uses, so ones left from
+    -- another event (say an item, after switching to eat or drink) cannot linger.
+    if event == "LOW_HEALTH" then
+        clean.options.threshold = Number(options.threshold, 1, 99, 30)
+    elseif event == "SPELL_CAST" then
+        -- Spell triggers watch a list of spells, each perhaps from an item. Ones
+        -- saved before the list held a single spell and item directly.
+        local stored = type(options.spells) == "table" and options.spells or {}
+        if type(options.spell) == "string" and #stored == 0 then
+            stored = { { spell = options.spell, item = options.item, id = options.spellID } }
+        end
+
+        local spells = {}
+        for _, entry in ipairs(stored) do
+            local spell = type(entry) == "table" and Text(entry.spell, 64)
+            spell = spell and strtrim(spell)
+            if spell and spell ~= "" and #spells < L.Db.MAX_TRIGGER_SPELLS then
+                local id = tonumber(entry.id)
+                if id and (id < 1 or id > 2147483647) then
+                    id = nil
+                end
+
+                spells[#spells + 1] = { spell = spell, item = Text(entry.item, 64), id = id }
+            end
+        end
+
+        clean.options.spells = spells
+    elseif event == "TARGET_NPC" then
+        clean.options.npc = Filter(options.npc, 64)
+        clean.options.rank = VALID_RANK[options.rank] and options.rank or "any"
+        clean.options.distanceMin = math.floor(Number(options.distanceMin, 0, 100, 0))
+        clean.options.distanceMax = math.floor(Number(options.distanceMax, 0, 100, 0))
+        if clean.options.distanceMax > 0 and clean.options.distanceMax < clean.options.distanceMin then
+            clean.options.distanceMax = clean.options.distanceMin
+        end
+    elseif event == "ZONE_ENTER" then
+        clean.options.zone = Filter(options.zone, 64)
+        clean.options.subZone = Filter(options.subZone, 64)
+    elseif event == "HEARTHSTONE_BOUND" then
+        clean.options.location = Filter(options.location, 64)
+    elseif event == "GATHER" then
+        clean.options.profession = VALID_PROFESSION[options.profession] and options.profession or "any"
+    end
+
+    return clean
 end
 
 -- input: a value
