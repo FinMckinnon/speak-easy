@@ -650,6 +650,22 @@ local function BuildProfilesTab(container)
             end
         end)
     end)
+    buttons.duplicate = L.UI.Button(column, L.Text.BUTTON_DUPLICATE_PROFILE, nil, function()
+        local key = state.profile
+        local profile = SpeakEasyDB.profiles[key]
+        if not profile then
+            return
+        end
+
+        L.UI.Prompt(L.Text.PROMPT_DUPLICATE_PROFILE,
+            L.Util.Cut(profile.name .. " " .. L.Text.COPY_SUFFIX, L.Db.MAX_NAME), function(name)
+                local newKey, err = L.Db.DuplicateProfile(key, name)
+                if Done(newKey, err) then
+                    state.profile = newKey
+                    ProfileChanged()
+                end
+            end)
+    end)
     buttons.rename = L.UI.Button(column, L.Text.BUTTON_RENAME_PROFILE, nil, function()
         local key = state.profile
         L.UI.Prompt(L.Text.PROMPT_RENAME_PROFILE, SpeakEasyDB.profiles[key].name, function(name)

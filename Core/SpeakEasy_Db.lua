@@ -634,6 +634,23 @@ function L.Db.NewProfile(name)
 end
 
 -- input: a profile key and a new name
+-- output: the new profile's key, or nil and the reason
+-- Copies the chosen profile under a new name and switches to it.
+function L.Db.DuplicateProfile(key, name)
+    local profile = SpeakEasyDB.profiles[key]
+    local valid, err = L.Db.CheckProfileName(name)
+    if not profile or not valid then
+        return nil, err
+    end
+
+    local copy = L.Util.DeepCopy(profile)
+    local newKey = AddProfile(copy, valid, nil)
+    L.Db.UseProfile(newKey)
+
+    return newKey
+end
+
+-- input: a profile key and a new name
 -- output: true, or nil and the reason
 -- Renames a profile. Its key, and so every character using it, stays the same.
 function L.Db.RenameProfile(key, name)
