@@ -301,8 +301,8 @@ function L.Triggers.Fire(kind, context)
         end
     end
 
-    -- Spells are reported even with no trigger, to show they were seen.
-    if #candidates > 0 or kind == "SPELL_CAST" then
+    -- Spells and gathers are reported even with no trigger, to show they were seen.
+    if #candidates > 0 or kind == "SPELL_CAST" or kind == "GATHER" then
         local what = context.spellName or context.profession or context.name
             or context.location or context.zone or ""
         Debug(L.Text.DEBUG_EVENT, L.Text["EVENT_" .. kind] or kind, L.Util.Escape(what), #candidates)
@@ -483,10 +483,76 @@ local function IsEatOrDrink(name)
     return name ~= nil and eatDrinkNames[name] == true
 end
 
+-- input: a cast id
+-- output: true when it can tell one cast from another
+-- Some clients may hide the cast id; those casts skip the duplicate check.
+local function UsableCastID(castID)
+    return castID ~= nil and not L.Compat.IsSecret(castID)
+end
+
+-- Gather casts already fired from UNIT_SPELLCAST_SENT, by cast id.
+local gatherCasts = {}
+local GATHER_CAST_LIFETIME = 30
+
+-- input: a cast id and a spell id
+-- output: true when this cast's gather already fired
+-- Checks whether the sent event already played this cast's gathering line.
+local function GatherAlreadyFired(castID, spellID)
+    if not UsableCastID(castID) then
+        return false
+    end
+
+    local cast = gatherCasts[castID]
+    return cast ~= nil and cast.spellID == spellID
+end
+
+-- input: a cast id and a spell id
+-- output: nothing
+-- Remembers a gather fired from the sent event, and forgets old casts.
+local function RememberGatherCast(castID, spellID)
+    if not UsableCastID(castID) then
+        return
+    end
+
+    local now = GetTime()
+    for id, cast in pairs(gatherCasts) do
+        if now - cast.at > GATHER_CAST_LIFETIME then
+            gatherCasts[id] = nil
+        end
+    end
+
+    gatherCasts[castID] = { spellID = spellID, at = now }
+end
+
+-- input: the casting unit, the target name, the cast id and the spell id
+-- output: nothing
+-- Fires gathering triggers when a gather cast is sent. Some clients report
+-- object casts only here, and others only when the cast succeeds.
+local function HandleSpellcastSent(unit, target, castID, spellID)
+    if unit ~= "player" or not spellID or L.Compat.IsSecret(spellID) then
+        return
+    end
+
+    local name = L.Compat.SpellName(spellID)
+    if L.Triggers.debug then
+        local shownTarget = L.Compat.IsSecret(target) and "?" or (target or "-")
+        Debug(L.Text.DEBUG_CAST_SENT, L.Util.Escape(name or "?"), tostring(spellID),
+            L.Util.Escape(shownTarget))
+    end
+
+    local profession = L.Compat.GatherProfession(spellID, name)
+    if not profession then
+        return
+    end
+
+    RememberGatherCast(castID, spellID)
+    L.Triggers.Fire("GATHER", { profession = profession, spellName = name, spellID = spellID })
+end
+
 -- input: the casting unit, the cast id and the spell id
 -- output: nothing
 -- Fires gathering, spell cast and eat or drink triggers for your own casts.
-local function HandleSpellcastSucceeded(unit, _, spellID)
+local function HandleSpellcastSucceeded(unit, castID, spellID)
     if unit ~= "player" or not spellID or L.Compat.IsSecret(spellID) then
         return
     end
@@ -496,7 +562,11 @@ local function HandleSpellcastSucceeded(unit, _, spellID)
 
     -- Gathering first: a herb or ore trigger is more specific than a spell one.
     if profession then
-        L.Triggers.Fire("GATHER", { profession = profession, spellName = name, spellID = spellID })
+        if GatherAlreadyFired(castID, spellID) then
+            gatherCasts[castID] = nil
+        else
+            L.Triggers.Fire("GATHER", { profession = profession, spellName = name, spellID = spellID })
+        end
     end
 
     L.Triggers.Fire("SPELL_CAST", { spellName = name, spellID = spellID })
@@ -561,6 +631,7 @@ local handlers = {
     UNIT_HEALTH = Health,
     UNIT_HEALTH_FREQUENT = Health,
     PLAYER_DEAD = Fire("DEATH"),
+    UNIT_SPELLCAST_SENT = HandleSpellcastSent,
     UNIT_SPELLCAST_SUCCEEDED = HandleSpellcastSucceeded,
     PLAYER_MOUNT_DISPLAY_CHANGED = Mount,
     UNIT_AURA = HandleUnitAura,
@@ -574,8 +645,10 @@ local handlers = {
     UPDATE_BINDINGS = function() L.Wheel.ApplyPageKeys() end,
 }
 
--- Unit events only for the player, where the client supports filtering them.
-local PLAYER_EVENTS = { UNIT_HEALTH = true, UNIT_HEALTH_FREQUENT = true, UNIT_SPELLCAST_SUCCEEDED = true, UNIT_AURA = true }
+-- Health and auras arrive for many units, so ask the client to filter those.
+-- Spell events are cheap to receive unfiltered, and the handlers check the
+-- unit themselves.
+local PLAYER_EVENTS = { UNIT_HEALTH = true, UNIT_HEALTH_FREQUENT = true, UNIT_AURA = true }
 
 local frame = CreateFrame("Frame")
 for event in pairs(handlers) do

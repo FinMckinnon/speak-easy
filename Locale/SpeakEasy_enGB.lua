@@ -297,6 +297,7 @@ L.Text = {
         .. "Type /speakeasy debug again to stop.",
     DEBUG_OFF = "Trigger debugging off.",
     DEBUG_EVENT = "%s %s: %d trigger(s) match.",
+    DEBUG_CAST_SENT = "cast sent: %s (id %s) on %s.",
     DEBUG_DELAY = "%s: waiting %d s.",
     DEBUG_MUTED = "skipped, triggers are muted.",
     DEBUG_GAP = "skipped, the gap between trigger lines has %d s left.",

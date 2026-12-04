@@ -548,13 +548,15 @@ function L.Compat.SpellName(spellID)
     return name
 end
 
--- Spells that gathering professions cast, by profession. Higher ranks share
--- the base spell's name, so a name match catches ranks not listed here.
+-- Spells that gathering professions cast, by profession. Every rank is listed:
+-- some clients, such as WoW Forever, give no name for a spell the character has
+-- not learned, so the name fallback only sees the rank you actually use.
 local GATHER_SPELLS = {
-    Herbalism = { 2366, 2368, 3570, 11993, 28695, 50300, 74519 },
-    Mining = { 2575, 2576, 3564, 10248, 29354, 50310, 74517 },
+    Herbalism = { 2366, 2368, 2369, 2371, 3570, 11993, 28695, 50300, 74519, 1272223 },
+    Mining = { 2575, 2576, 2577, 2578, 2579, 3564, 10248, 29354, 195122, 423341, 471013,
+        50310, 74517, 1264639, 1272073 },
     Skinning = { 8613, 8617, 8618, 10768, 32678, 50305, 74522 },
-    Fishing = { 7620, 7731, 7732, 18248, 33095, 51294, 88868 },
+    Fishing = { 7620, 7731, 7732, 18248, 33095, 51294, 88868, 131476 },
 }
 local gatherByID, gatherByName = {}, {}
 local gatherNamesReady = false

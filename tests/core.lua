@@ -609,6 +609,24 @@ sentBefore = #M.sent
 M.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "guid", 99999)
 check(#M.sent == sentBefore + 1, "a gathering rank the list does not name still gathers by name")
 
+-- Some clients report an object cast when it is sent, before any success
+-- event, and return no spell name for a rank the character has not learned.
+M.spells[2578] = nil
+Triggers({ { event = "GATHER", sceneId = "pick", options = { profession = "Mining" } } })
+M.now = M.now + 100
+sentBefore = #M.sent
+M.Fire("UNIT_SPELLCAST_SENT", "player", "Copper Vein", "gather-sent", 2578)
+check(#M.sent == sentBefore + 1, "an artisan mining cast fires when it is sent")
+M.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "gather-sent", 2578)
+check(#M.sent == sentBefore + 1, "the same mining cast does not fire again on success")
+
+M.now = M.now + 100
+sentBefore = #M.sent
+M.Fire("UNIT_SPELLCAST_SENT", "player", "Training Dummy", "cast-sent", 133)
+check(#M.sent == sentBefore, "an ordinary cast sent does not gather")
+M.Fire("UNIT_SPELLCAST_SENT", "target", "Copper Vein", "gather-other", 2578)
+check(#M.sent == sentBefore, "another unit's gather does not fire")
+
 check(L.Editors.EventText({ event = "TARGET_NPC", options = { npc = "Thrall", distanceMax = 10 } }):find("Thrall", 1, true),
     "target event text names the NPC")
 check(L.Editors.EventText({ event = "GATHER", options = { profession = "Mining" } }):find("Mining", 1, true),
