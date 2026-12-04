@@ -54,7 +54,7 @@ L.Text = {
         .. "Click an icon to change it.",
     CAPTION_PAGE_KEYS = "These keys only work while you hold the wheel key. The rest of the time "
         .. "they do what they normally do, like casting your spells.",
-    CAPTION_PRIMED = "With the next key you press, voice lines are effectively automatic.",
+    CAPTION_PRIMED = "With the next key you press or click, voice lines are effectively automatic.",
     CAPTION_PROFILES = "Scenes, wheel and triggers. Pick one for this character, or copy it into a new one.",
 
     -- Buttons
@@ -99,7 +99,7 @@ L.Text = {
     LABEL_MUTE = "Mute all triggers",
     LABEL_PRIMED_MODE = "Send Say, Yell and Emote lines from triggers with",
     OPTION_SPEAK_KEY = "The Speak key",
-    OPTION_ANY_KEY = "The next key you press",
+    OPTION_ANY_KEY = "The next key press or click",
     LABEL_PRIME_TIMEOUT = "A waiting line is dropped after (seconds)",
     LABEL_GLOBAL_GAP = "Seconds between any two trigger lines",
     LABEL_TARGET_FALLBACK = "{targetName} with no target",
@@ -123,8 +123,8 @@ L.Text = {
     HINT_ALL_DISABLED = "Every line is off, so this scene says nothing.",
     HINT_ONE_LINE = "Add a second line to enable rotation.",
     HINT_TRIGGERS = "Triggers play a scene when something happens. Outside instances the game "
-        .. "only allows Say, Yell and Emote from a key press, so those lines go out with your next key "
-        .. "press (see Hotkeys).",
+        .. "only allows Say, Yell and Emote from a key press or click, so those lines go out with "
+        .. "your next key press or click (see Hotkeys).",
     HINT_TRIGGERS_FREE = "Triggers play a scene when something happens: entering combat, casting a "
         .. "spell, gathering, targeting a boss or an innkeeper, walking into a city, binding your "
         .. "hearthstone, and more.",
@@ -308,7 +308,7 @@ L.Text = {
     DEBUG_WHY_off = "the scene is turned off",
     DEBUG_WHY_cooldown = "the scene's own cooldown is running",
     DEBUG_WHY_nolines = "it has no lines that come out with text",
-    DEBUG_PRIMED = "%s: chosen. Say, Yell and Emote outside instances wait for your next key press.",
+    DEBUG_PRIMED = "%s: chosen. Say, Yell and Emote outside instances wait for your next key press or click.",
     DEBUG_SENT = "%s: played.",
 
     -- Errors

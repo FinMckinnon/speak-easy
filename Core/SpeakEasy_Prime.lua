@@ -1,5 +1,6 @@
--- Primed lines: a Say or Yell line a trigger chose outside an instance waits
--- in a small prompt until the Speak key (a hardware event) sends it.
+-- Primed lines: a Say, Yell or Emote line a trigger chose outside an instance
+-- waits for a real key press or click, the hardware events the game asks for.
+-- A small prompt keeps the line visible when the player prefers the Speak key.
 local ADDON, L = ...
 
 L.Prime = {}
@@ -16,6 +17,26 @@ local IGNORED_KEYS = {
 local pending
 local prompt
 local listener
+local worldHooked
+
+-- input: nothing
+-- output: nothing
+-- Sends a waiting line from a hardware event, when the player lets the next
+-- key or click send primed lines.
+local function SendWaiting()
+    if pending and L.Db.Settings().speakOnAnyKey then
+        L.Prime.Speak()
+    end
+end
+
+-- input: the key that went down or up
+-- output: nothing
+-- Sends a waiting line from a key press, leaving the key's own binding alone.
+local function OnKey(key)
+    if pending and not IGNORED_KEYS[key] then
+        SendWaiting()
+    end
+end
 
 -- input: nothing
 -- output: nothing
@@ -106,7 +127,7 @@ function L.Prime.Set(text, emote, channel)
         expires = GetTime() + L.Db.Settings().primeTimeout,
     }
 
-    -- Sent silently with the next key press; the prompt is only for manual mode.
+    -- Sent silently with the next key press or click; the prompt is only for manual mode.
     if L.Db.Settings().speakOnAnyKey then
         return
     end
@@ -155,29 +176,38 @@ end
 
 -- input: nothing
 -- output: nothing
--- Watches every key press so a primed line can go out with the next one,
--- such as your next ability in combat.
+-- Watches the keyboard and the world so a primed line can go out with the
+-- next key press or click, such as your next ability or the release of the
+-- click that started a gather.
 function L.Prime.ListenForKeys()
     -- A key press is the hardware event the game asks for, and the key still
     -- reaches its own binding as normal. Keyboard settings cannot change in
     -- combat, so this is set up once outside it and only checks the setting on
     -- each press.
-    if listener or InCombatLockdown() then
-        return
+    if not listener and not InCombatLockdown() then
+        listener = CreateFrame("Frame", "SpeakEasyKeyListener", UIParent)
+        listener:EnableKeyboard(true)
+        listener:SetPropagateKeyboardInput(true)
+        listener:SetScript("OnKeyDown", L.Util.Safe(function(_, key) OnKey(key) end))
+        listener:SetScript("OnKeyUp", L.Util.Safe(function(_, key) OnKey(key) end))
     end
 
-    listener = CreateFrame("Frame", "SpeakEasyKeyListener", UIParent)
-    listener:EnableKeyboard(true)
-    listener:SetPropagateKeyboardInput(true)
-    listener:SetScript("OnKeyDown", L.Util.Safe(function(_, key)
-        if pending and not IGNORED_KEYS[key] and L.Db.Settings().speakOnAnyKey then
-            L.Prime.Speak()
+    -- A click on the world is a hardware event too. Hooking the world's own
+    -- handlers leaves the click alone, and the release of the click that
+    -- starts a gather sends the line that gather primed. This is set up once
+    -- outside combat, like the key listener.
+    if not worldHooked and not InCombatLockdown() then
+        local world = _G.WorldFrame
+        if world and world.HookScript then
+            world:HookScript("OnMouseDown", L.Util.Safe(SendWaiting))
+            world:HookScript("OnMouseUp", L.Util.Safe(SendWaiting))
+            worldHooked = true
         end
-    end))
+    end
 end
 
 -- Called by the Speak key binding in Bindings.xml. Does nothing while
--- primed lines go out with the next key press instead.
+-- primed lines go out with the next key press or click instead.
 SpeakEasy_Speak = L.Util.Safe(function()
     if not L.Db.Settings().speakOnAnyKey then
         L.Prime.Speak()

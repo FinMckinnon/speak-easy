@@ -306,12 +306,16 @@ check(#M.sent == sentBefore + 1 and LastSent().text == "hey" and LastSent().chan
 SpeakEasyDB.settings.speakOnAnyKey = true
 
 local keyListener = SpeakEasyKeyListener
-check(keyListener and keyListener.scripts.OnKeyDown, "key listener set up at login")
+check(keyListener and keyListener.scripts.OnKeyDown and keyListener.scripts.OnKeyUp,
+    "key presses and releases are watched at login")
+check(WorldFrame.scripts.OnMouseDown and WorldFrame.scripts.OnMouseUp,
+    "world clicks are watched at login")
 M.now = M.now + 100
 M.Fire("PLAYER_DEAD")
 sentBefore = #M.sent
 keyListener.scripts.OnKeyDown(keyListener, "ESCAPE")
 keyListener.scripts.OnKeyDown(keyListener, "LSHIFT")
+keyListener.scripts.OnKeyUp(keyListener, "ESCAPE")
 check(#M.sent == sentBefore, "Escape and modifiers don't send")
 check(not (SpeakEasyPrompt and SpeakEasyPrompt.shown), "no prompt shown when lines go with the next key")
 keyListener.scripts.OnKeyDown(keyListener, "2")
@@ -343,6 +347,29 @@ SpeakEasyDB.settings.speakOnAnyKey = false
 SpeakEasy_Speak()
 SpeakEasyDB.settings.speakOnAnyKey = true
 check(#M.sent == sentBefore and L.Prime.Pending() == nil, "a primed line expires after 8 seconds")
+
+-- A gather starts on the press, so its line is primed before the release of
+-- that same key or click. The release is a hardware event and sends it.
+M.now = M.now + 100
+M.Fire("PLAYER_DEAD")
+sentBefore = #M.sent
+keyListener.scripts.OnKeyUp(keyListener, "2")
+check(#M.sent == sentBefore + 1 and LastSent().text == "hey", "a key release sends the primed line")
+
+M.now = M.now + 100
+M.Fire("PLAYER_DEAD")
+sentBefore = #M.sent
+WorldFrame.scripts.OnMouseUp(WorldFrame, "RightButton")
+check(#M.sent == sentBefore + 1 and LastSent().text == "hey", "a mouse click sends the primed line")
+
+SpeakEasyDB.settings.speakOnAnyKey = false
+M.now = M.now + 100
+M.Fire("PLAYER_DEAD")
+sentBefore = #M.sent
+WorldFrame.scripts.OnMouseUp(WorldFrame, "RightButton")
+check(#M.sent == sentBefore and L.Prime.Pending() == "hey", "with the setting off, a mouse click does not send")
+L.Prime.Clear()
+SpeakEasyDB.settings.speakOnAnyKey = true
 
 M.instance = true
 M.now = M.now + 100
@@ -619,6 +646,15 @@ M.Fire("UNIT_SPELLCAST_SENT", "player", "Copper Vein", "gather-sent", 2578)
 check(#M.sent == sentBefore + 1, "an artisan mining cast fires when it is sent")
 M.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "gather-sent", 2578)
 check(#M.sent == sentBefore + 1, "the same mining cast does not fire again on success")
+
+-- A Say or Emote gathering line is primed when the cast is sent, then the
+-- release of the same click sends it, so mining needs no extra press.
+Triggers({ { event = "GATHER", sceneId = "shout", options = { profession = "Mining" } } })
+sentBefore = #M.sent
+M.Fire("UNIT_SPELLCAST_SENT", "player", "Copper Vein", "gather-click", 2578)
+check(#M.sent == sentBefore and L.Prime.Pending() == "hey", "a Say gathering line waits for the click release")
+WorldFrame.scripts.OnMouseUp(WorldFrame, "RightButton")
+check(#M.sent == sentBefore + 1 and LastSent().text == "hey", "the click release plays the gathering line")
 
 M.now = M.now + 100
 sentBefore = #M.sent

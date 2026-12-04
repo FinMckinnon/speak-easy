@@ -44,7 +44,7 @@ Yes. Make a scene with one line, set its channel to Party, Raid, Instance or Aut
 
 ### Can my character speak automatically in combat?
 
-Yes, with triggers. Party, raid and instance lines go out straight away. On Retail and Classic Era, outside instances the game only lets Say, Yell and Emote go out from a key press, so those lines wait and go out with your next key press, usually your next ability. On WoW Forever and tournament realms, which allow addon chat, trigger lines go out at once. If you'd rather choose when they go out, switch to a Speak key on the Hotkeys tab.
+Yes, with triggers. Party, raid and instance lines go out straight away. Outside instances, a client that restricts addon chat only lets Say, Yell and Emote go out from a key press or click, so those lines wait and go out with your next key press or click, usually your next ability or the release of the click that started a gather. A client that allows addon chat, such as a tournament realm, sends them at once. If you'd rather choose when they go out, switch to a Speak key on the Hotkeys tab.
 
 ### How do I react to a boss or an innkeeper?
 

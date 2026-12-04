@@ -716,7 +716,7 @@ local function BuildHotkeysTab(container)
         PageKeyPicker(jump, L.Text.BINDING_PAGE_N:format(page), tostring(page), 0.2)
     end
 
-    -- Either the Speak key sends a primed line, or the next key press does.
+    -- Either the Speak key sends a primed line, or the next key press or click does.
     local primed = L.UI.Section(scroll, L.Text.HEADING_PRIMED, L.Text.CAPTION_PRIMED)
     local modes = { key = L.Text.OPTION_SPEAK_KEY, any = L.Text.OPTION_ANY_KEY }
     local speakPicker
