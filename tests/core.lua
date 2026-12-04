@@ -726,6 +726,14 @@ chatBefore = #M.chat
 M.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "guid", 133)
 check(ChatHas("wait for your next key press", chatBefore + 1), "debug explains a Say line is waiting for a key")
 L.Prime.Clear()
+M.now = M.now + 100
+sentBefore = #M.sent
+M.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "guid", 133)
+check(#M.sent == sentBefore and L.Prime.Pending() == "hey", "the debug run primes the Say line")
+chatBefore = #M.chat
+keyListener.scripts.OnKeyUp(keyListener, "2")
+check(#M.sent == sentBefore + 1 and ChatHas("waiting SAY line went out", chatBefore + 1),
+    "debug confirms the key release sent the primed line")
 M.now = M.now + 5
 chatBefore = #M.chat
 M.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "guid", 133)

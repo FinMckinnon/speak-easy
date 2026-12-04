@@ -171,6 +171,10 @@ function L.Prime.Speak()
     L.Prime.Clear()
     L.Play.Send(line.text, line.emote, line.channel)
 
+    if L.Triggers and L.Triggers.debug then
+        L.Util.Print(L.Text.DEBUG_PREFIX .. L.Text.DEBUG_PRIME_SENT:format(line.channel))
+    end
+
     return true
 end
 

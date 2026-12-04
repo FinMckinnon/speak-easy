@@ -309,6 +309,7 @@ L.Text = {
     DEBUG_WHY_cooldown = "the scene's own cooldown is running",
     DEBUG_WHY_nolines = "it has no lines that come out with text",
     DEBUG_PRIMED = "%s: chosen. Say, Yell and Emote outside instances wait for your next key press or click.",
+    DEBUG_PRIME_SENT = "A waiting %s line went out.",
     DEBUG_SENT = "%s: played.",
 
     -- Errors
