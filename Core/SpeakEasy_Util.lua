@@ -4,6 +4,9 @@ local ADDON, L = ...
 L.Util = {}
 L.Compat = {}
 
+-- Where the game's own low health warning starts: LowHealthFrame.lowHealthPercentStart.
+L.Compat.LOW_HEALTH_WARNING_PERCENT = 35
+
 local unpack = unpack or table.unpack
 
 local COLOUR_INFO = "1E90FF"
@@ -114,12 +117,11 @@ function L.Compat.IsSecret(value)
     return issecretvalue ~= nil and issecretvalue(value) == true
 end
 
--- Trigger events and variables this client cannot support, when it keeps
--- secret values. Feature checked rather than keyed on the game version, so a
+-- Trigger variables this client cannot support, when it keeps secret values.
+-- Low health is still offered: it uses the game's own warning instead of the
+-- hidden health. Feature checked rather than keyed on the game version, so a
 -- patch that adds or lifts a restriction needs no new release.
--- Assumes secret values mean secret health; probe UnitHealth if
--- Blizzard ever splits the two.
-local SECRET_CLIENT_LIMITS = { LOW_HEALTH = true, healthPercent = true }
+local SECRET_CLIENT_LIMITS = { healthPercent = true }
 local NO_LIMITS = {}
 
 -- input: nothing
@@ -131,6 +133,15 @@ function L.Compat.Unavailable()
     end
 
     return NO_LIMITS
+end
+
+-- input: nothing
+-- output: true when the client hides health from addons
+-- Any client with secret values is treated as hiding health, even out of
+-- combat, because health can turn secret in combat. The editors use the same
+-- check, so what they offer matches what the triggers can use.
+function L.Compat.HealthHidden()
+    return issecretvalue ~= nil
 end
 
 -- input: message text and a chat type
@@ -600,7 +611,7 @@ end
 -- input: nothing
 -- output: your health as a whole percentage, or nil when unknown or secret
 -- Reads your current health. On clients that keep it secret, {healthPercent}
--- is blank and low health triggers never fire.
+-- is blank and low health triggers use the game's own warning instead.
 function L.Compat.HealthPercent()
     local health, maximum = UnitHealth("player"), UnitHealthMax("player")
     if L.Compat.IsSecret(health) or L.Compat.IsSecret(maximum) then
@@ -612,6 +623,15 @@ function L.Compat.HealthPercent()
     end
 
     return math.floor(health / maximum * 100 + 0.5)
+end
+
+-- input: nothing
+-- output: true when the game's own low health warning is showing
+-- Clients that hide health still show Blizzard's warning at 35%, and addons
+-- can read whether its frame is visible. That is the low health signal there.
+function L.Compat.LowHealthWarning()
+    local frame = _G.LowHealthFrame
+    return frame ~= nil and frame.IsShown ~= nil and frame:IsShown() and true or false
 end
 
 -- input: a unit

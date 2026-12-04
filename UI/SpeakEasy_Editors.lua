@@ -466,6 +466,10 @@ function L.Editors.EventText(trigger, nameOnly)
     elseif nameOnly then
         return text
     elseif trigger.event == "LOW_HEALTH" then
+        if L.Compat.HealthHidden() then
+            return text .. " " .. L.Text.EVENT_LOW_HEALTH_WARNING:format(L.Compat.LOW_HEALTH_WARNING_PERCENT)
+        end
+
         return text .. " " .. L.Text.EVENT_BELOW:format(trigger.options.threshold)
     elseif trigger.event == "SPELL_CAST" then
         local spells = trigger.options.spells or {}
@@ -632,9 +636,16 @@ function L.Editors.Trigger(index)
         end)
 
         if draft.event == "LOW_HEALTH" then
-            L.UI.Range(window, L.Text.LABEL_THRESHOLD, 5, 95, 1, draft.options.threshold, nil, function(value)
-                draft.options.threshold = value
-            end)
+            if L.Compat.HealthHidden() then
+                -- The game's warning always appears at its own point, so there is
+                -- no threshold to set; the trigger stores that point instead.
+                draft.options.threshold = L.Compat.LOW_HEALTH_WARNING_PERCENT
+                L.UI.Label(window, L.Text.HINT_LOW_HEALTH_WARNING:format(draft.options.threshold), nil)
+            else
+                L.UI.Range(window, L.Text.LABEL_THRESHOLD, 5, 95, 1, draft.options.threshold, nil, function(value)
+                    draft.options.threshold = value
+                end)
+            end
         elseif draft.event == "SPELL_CAST" then
             draft.options.spells = draft.options.spells or {}
             local spells = draft.options.spells

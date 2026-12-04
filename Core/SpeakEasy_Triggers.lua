@@ -335,13 +335,43 @@ end
 
 -- input: the unit whose health changed
 -- output: nothing
--- Fires low health triggers with your current health.
+-- Fires low health triggers with your current health, or with the game's low
+-- health warning when the client hides health. 0 means the warning is showing
+-- and 100 that it is clear, so every threshold fires once per warning.
 local function Health(unit)
-    if unit == "player" then
-        local percent = L.Compat.HealthPercent()
-        if percent then
-            L.Triggers.Fire("LOW_HEALTH", { health = percent })
-        end
+    if unit ~= "player" then
+        return
+    end
+
+    if L.Compat.HealthHidden() then
+        L.Triggers.Fire("LOW_HEALTH", { health = L.Compat.LowHealthWarning() and 0 or 100 })
+        return
+    end
+
+    local percent = L.Compat.HealthPercent()
+    if percent then
+        L.Triggers.Fire("LOW_HEALTH", { health = percent })
+    end
+end
+
+-- Whether the game's low health warning has been hooked for this session.
+local lowHealthHooked = false
+
+-- input: nothing
+-- output: nothing
+-- Fires low health triggers when the game's own warning appears or clears.
+-- On clients that hide health this stands in for the health event, including
+-- when the warning comes back after a fullscreen panel closes.
+local function WatchLowHealthWarning()
+    if lowHealthHooked then
+        return
+    end
+
+    local frame = _G.LowHealthFrame
+    if frame and frame.HookScript then
+        frame:HookScript("OnShow", L.Util.Safe(function() Health("player") end))
+        frame:HookScript("OnHide", L.Util.Safe(function() Health("player") end))
+        lowHealthHooked = true
     end
 end
 
@@ -437,6 +467,11 @@ local function HandlePlayerLogin()
     lastZoneKey, lastZoneAt = ZoneKey(), GetTime()
     L.Window.CreateMinimapButton()
     L.Prime.ListenForKeys()
+    WatchLowHealthWarning()
+    -- The warning may already be showing if you log in at low health.
+    if L.Compat.HealthHidden() then
+        Health("player")
+    end
     L.Macro.UpdateAll()
     L.Wheel.ApplyPageKeys()
     L.Wheel.MoveOldKey()

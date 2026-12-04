@@ -665,13 +665,20 @@ fullEditor:Hide()
 M.Secret()
 local limited = L.Editors.Trigger(nil)
 local limitedEvents = Find(limited, Labelled(L.Text.LABEL_EVENT))[1]
-check(limitedEvents.list.LOW_HEALTH == nil and Entries(limitedEvents) == #L.Db.EVENTS - 1, "low health hidden where health is secret")
+check(limitedEvents.list.LOW_HEALTH ~= nil and Entries(limitedEvents) == #L.Db.EVENTS,
+    "low health offered where the game's warning stands in")
+limitedEvents:Fire("OnValueChanged", "LOW_HEALTH")
+check(#Find(limited, Labelled(L.Text.LABEL_THRESHOLD)) == 0, "no threshold slider where the game sets the point")
+check(#Find(limited, Shows(L.Text.HINT_LOW_HEALTH_WARNING:format(L.Compat.LOW_HEALTH_WARNING_PERCENT))) == 1,
+    "the trigger editor says where the game warns")
 limited:Hide()
 local limitedLine = L.Editors.Line(L.Db.Set().scenes[1], nil)
 local limitedVars = Find(limitedLine, Labelled(L.Text.LABEL_INSERT))[1]
 check(limitedVars.list.healthPercent == nil and limitedVars.list.zone ~= nil, "{healthPercent} left out of the variable menu")
 limitedLine:Hide()
-check(L.Editors.EventText({ event = "LOW_HEALTH", options = { threshold = 30 } }):find("not on this game version", 1, true), "an existing low health trigger is marked")
+check(L.Editors.EventText({ event = "LOW_HEALTH", options = { threshold = 30 } }):find(
+    L.Text.EVENT_LOW_HEALTH_WARNING:format(L.Compat.LOW_HEALTH_WARNING_PERCENT), 1, true),
+    "an existing low health trigger shows the game's own point")
 issecretvalue = nil
 
 print("Closing")

@@ -51,6 +51,21 @@ local function Region(kind, parent)
 end
 M.Region = Region
 
+-- Blizzard's low health warning. Its shown state is readable where health is
+-- not, and Show and Hide run the hooks the addon puts on it.
+LowHealthFrame = Region("Frame")
+LowHealthFrame.shown = false
+function LowHealthFrame:HookScript(name, fn)
+    self.hooks = self.hooks or {}
+    self.hooks[name] = self.hooks[name] or {}
+    self.hooks[name][#self.hooks[name] + 1] = fn
+end
+function LowHealthFrame:RunHooks(name)
+    for _, fn in ipairs(self.hooks and self.hooks[name] or {}) do fn(self) end
+end
+function LowHealthFrame:Show() self.shown = true; self:RunHooks("OnShow") end
+function LowHealthFrame:Hide() self.shown = false; self:RunHooks("OnHide") end
+
 CreateFrame = function(kind, name, parent)
     local f = Region(kind or "Frame", parent)
     M.allFrames[#M.allFrames + 1] = f

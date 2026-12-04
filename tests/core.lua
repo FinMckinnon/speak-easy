@@ -403,6 +403,20 @@ chatBefore, sentBefore = #M.chat, #M.sent
 M.Fire("UNIT_HEALTH", "player")
 check(#M.chat == chatBefore and #M.sent == sentBefore, "secret health skipped quietly, no error")
 check(L.Play.Resolve("hp {healthPercent}") == "hp", "secret health leaves {healthPercent} blank")
+
+-- Where health is secret, the game's own warning is the low health signal.
+LowHealthFrame:Hide()
+Triggers({ { event = "LOW_HEALTH", sceneId = "growl", options = { threshold = 30 } } })
+sentBefore = #M.sent
+LowHealthFrame:Show()
+check(#M.sent == sentBefore + 1, "the game's low health warning fires the trigger")
+LowHealthFrame:Show()
+check(#M.sent == sentBefore + 1, "staying warned does not fire again")
+M.now = M.now + 100
+LowHealthFrame:Hide()
+LowHealthFrame:Show()
+check(#M.sent == sentBefore + 2, "the warning after clearing fires again")
+LowHealthFrame:Hide()
 M.units.player.health = 100
 
 Triggers({ { event = "SPELL_CAST", sceneId = "growl", options = { spells = { { spell = "fireball" } } } } })

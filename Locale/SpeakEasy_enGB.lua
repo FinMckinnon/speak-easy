@@ -129,6 +129,7 @@ L.Text = {
         .. "spell, gathering, targeting a boss or an innkeeper, walking into a city, binding your "
         .. "hearthstone, and more.",
     HINT_NO_TRIGGERS = "No triggers yet.",
+    HINT_LOW_HEALTH_WARNING = "This game version keeps health hidden, so a low health trigger follows the game's own warning, which appears at %s%%. There is no threshold to set.",
     HINT_TEST = "Prints to your chat only",
     HINT_WHEEL = "Hold the key, point at a slot and let go. Let go in the middle to cancel. "
         .. "Scroll or click the arrows to change page.",
@@ -218,6 +219,7 @@ L.Text = {
     EVENT_ZONE_ENTER = "Enter a zone",
     EVENT_HEARTHSTONE_BOUND = "Set your hearthstone",
     EVENT_BELOW = "(below %s%%)",
+    EVENT_LOW_HEALTH_WARNING = "(game warning at %s%%)",
     EVENT_NAMED_NPC = "named %s",
     EVENT_DISTANCE_BAND = "%d-%d yd",
     EVENT_DISTANCE_MIN = "%d+ yd",

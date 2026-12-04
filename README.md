@@ -62,9 +62,9 @@ Each trigger has a chance and a cooldown, and only one trigger line plays every 
 
 Yes. Any slot can hold a single emote, like /dance or /bow.
 
-### Why is there no low health trigger on Retail?
+### Why does low health fire at 35% on some game versions?
 
-Retail keeps your health hidden from addons, so it can't tell when you're low. The trigger is there on Classic and Forever.
+Retail 12 and Forever keep your health hidden from addons, so a low health trigger follows the game's own low health warning instead of its threshold. That warning appears at 35%, so the trigger fires there, and `{healthPercent}` stays blank. The warning must be turned on in the game's settings, and it can be hidden while dead, in cinematics or behind a fullscreen panel.
 
 ## Commands
 
