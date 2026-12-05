@@ -33,6 +33,14 @@ local pendingZones = setmetatable({}, { __mode = "k" })
 local lastAny = -math.huge
 
 local loaded = false
+-- Whether this Lua session has seen a loading screen yet, for clients that do
+-- not say whether PLAYER_ENTERING_WORLD is a fresh login.
+local sessionStarted = false
+
+-- Steps are estimated from distance walked: roughly one stride per this many yards.
+L.Triggers.YARDS_PER_STEP = 1.5
+-- A longer gap between polls is a stall, not walking, so it counts as this much.
+local MAX_WALK_GAP = 2
 local itemsWatched = false
 local wasMounted, wasResting
 
@@ -189,6 +197,18 @@ local function Matches(trigger, context)
         return not wanted or wanted == "any" or wanted == context.profession
     end
 
+    -- A step trigger fires when the session count crosses its number, or each
+    -- multiple of it when it repeats. Comparing with the count before the
+    -- step means an edited trigger or a /reload never replays a passed milestone.
+    if trigger.event == "STEPS" then
+        local every = trigger.options.steps or 1000
+        if trigger.options.repeating ~= false then
+            return math.floor(context.steps / every) > math.floor(context.previous / every)
+        end
+
+        return context.previous < every and context.steps >= every
+    end
+
     return true
 end
 
@@ -304,7 +324,7 @@ function L.Triggers.Fire(kind, context)
     -- Spells and gathers are reported even with no trigger, to show they were seen.
     if #candidates > 0 or kind == "SPELL_CAST" or kind == "GATHER" then
         local what = context.spellName or context.profession or context.name
-            or context.location or context.zone or ""
+            or context.location or context.zone or (context.steps and tostring(context.steps)) or ""
         Debug(L.Text.DEBUG_EVENT, L.Text["EVENT_" .. kind] or kind, L.Util.Escape(what), #candidates)
     end
 
@@ -313,6 +333,37 @@ function L.Triggers.Fire(kind, context)
     end
 
     Play(kind, context, candidates, entries)
+end
+
+-- input: nothing
+-- output: the steps walked on foot since login, an estimate from distance
+-- Gives the session step count for step triggers and {steps}.
+function L.Triggers.SessionSteps()
+    local yards = SpeakEasyCharDB and tonumber(SpeakEasyCharDB.sessionYards) or 0
+    return math.floor(yards / L.Triggers.YARDS_PER_STEP)
+end
+
+-- input: seconds since the last call
+-- output: nothing
+-- Adds the distance walked in that time to the session, and fires step
+-- triggers when the count moves on.
+function L.Triggers.Walk(elapsed)
+    if not SpeakEasyCharDB then
+        return
+    end
+
+    local speed = L.Compat.FootSpeed()
+    if not speed or speed <= 0 then
+        return
+    end
+
+    local before = L.Triggers.SessionSteps()
+    local yards = tonumber(SpeakEasyCharDB.sessionYards) or 0
+    SpeakEasyCharDB.sessionYards = yards + speed * math.min(elapsed, MAX_WALK_GAP)
+    local after = L.Triggers.SessionSteps()
+    if after > before then
+        L.Triggers.Fire("STEPS", { steps = after, previous = before })
+    end
 end
 
 -- input: true to mute every trigger
@@ -651,6 +702,22 @@ local function HandleZoneChanged()
     L.Triggers.Fire("ZONE_ENTER", { zone = GetZoneText(), subZone = GetSubZoneText() })
 end
 
+-- input: whether this is a fresh login, and whether it is a /reload
+-- output: nothing
+-- Starts the step count from 0 on a fresh login. A /reload or a loading
+-- screen keeps it. A client that does not say counts its first one as a login.
+local function HandleEnteringWorld(isInitialLogin, isReloadingUi)
+    local fresh = isInitialLogin
+    if isInitialLogin == nil and isReloadingUi == nil then
+        fresh = not sessionStarted
+    end
+
+    sessionStarted = true
+    if fresh and SpeakEasyCharDB then
+        SpeakEasyCharDB.sessionYards = 0
+    end
+end
+
 -- input: nothing
 -- output: nothing
 -- Fires hearthstone triggers when you bind at an innkeeper.
@@ -676,6 +743,7 @@ local handlers = {
     ZONE_CHANGED_NEW_AREA = HandleZoneChanged,
     ZONE_CHANGED_INDOORS = HandleZoneChanged,
     HEARTHSTONE_BOUND = HandleHearthstoneBound,
+    PLAYER_ENTERING_WORLD = HandleEnteringWorld,
     -- A new wheel key from the game's Key Bindings may clash with a page key.
     UPDATE_BINDINGS = function() L.Wheel.ApplyPageKeys() end,
 }
@@ -707,7 +775,8 @@ frame:SetScript("OnEvent", L.Util.Safe(function(_, event, ...)
 end))
 
 -- A target only changes when you pick one, so a slow poll watches the
--- distance to the one you have. The same poll releases delayed zone triggers.
+-- distance to the one you have. The same poll releases delayed zone triggers
+-- and counts steps.
 local TARGET_POLL = 0.5
 local pollElapsed = 0
 local poll = CreateFrame("Frame")
@@ -721,8 +790,10 @@ poll:SetScript("OnUpdate", L.Util.Safe(function(_, elapsed)
         return
     end
 
+    local walked = pollElapsed
     pollElapsed = 0
     L.Triggers.PollPendingZones()
+    L.Triggers.Walk(walked)
 
     -- Only poll the target while a target trigger exists, so an empty trigger
     -- list costs nothing.

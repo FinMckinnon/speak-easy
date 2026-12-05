@@ -22,6 +22,7 @@ local EVENT_EDITOR_HEIGHT = {
     ZONE_ENTER = 480,
     HEARTHSTONE_BOUND = 400,
     GATHER = 400,
+    STEPS = 440,
 }
 
 -- input: nothing
@@ -540,6 +541,13 @@ function L.Editors.EventText(trigger, nameOnly)
         if options.profession and options.profession ~= "any" then
             return text .. " " .. (L.Text["PROFESSION_" .. options.profession:upper()] or options.profession)
         end
+    elseif trigger.event == "STEPS" then
+        local options = trigger.options or {}
+        local steps = math.floor(tonumber(options.steps) or 0)
+        if steps > 0 then
+            local format = options.repeating == false and L.Text.EVENT_STEPS_ONCE or L.Text.EVENT_STEPS_EVERY
+            return text .. " " .. format:format(steps)
+        end
     end
 
     return text
@@ -752,6 +760,20 @@ function L.Editors.Trigger(index)
                 professions, professionOrder, nil, function(profession)
                     draft.options.profession = profession
                 end)
+        elseif draft.event == "STEPS" then
+            draft.options.steps = draft.options.steps or 1000
+            if draft.options.repeating == nil then
+                draft.options.repeating = true
+            end
+
+            L.UI.Range(window, L.Text.LABEL_STEPS, L.Db.MIN_STEPS, 20000, 100,
+                draft.options.steps, nil, function(value)
+                    draft.options.steps = value
+                end)
+            L.UI.Toggle(window, L.Text.LABEL_STEPS_REPEAT, draft.options.repeating, nil, function(value)
+                draft.options.repeating = value
+            end)
+            L.UI.Label(window, L.Text.HINT_STEPS:format(L.Triggers.SessionSteps()), nil)
         end
 
         L.UI.Select(window, L.Text.LABEL_SCENE, draft.sceneId, scenes, sceneOrder, nil, function(id)

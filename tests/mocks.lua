@@ -190,6 +190,12 @@ IsInInstance = function() return M.instance end
 IsInGroup = function(category) if category then return M.instanceGroup end return M.group or M.raid end
 IsInRaid = function() return M.raid end
 IsMounted = function() return M.mounted end
+-- Your speed in yards per second, and the ways of moving that are not steps.
+GetUnitSpeed = function() return M.speed or 0 end
+IsFlying = function() return M.flying end
+IsSwimming = function() return M.swimming end
+UnitOnTaxi = function() return M.taxi end
+UnitInVehicle = function() return M.vehicle end
 IsResting = function() return M.resting end
 InCombatLockdown = function() return M.combat end
 M.spells[433] = "Food"

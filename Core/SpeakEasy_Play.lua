@@ -83,6 +83,9 @@ L.Play.VARIABLES = {
     { key = "itemName", get = function(context)
         return context.itemName
     end },
+    { key = "steps", get = function()
+        return L.Triggers.SessionSteps()
+    end },
 }
 
 local VARIABLE_BY_KEY = {}

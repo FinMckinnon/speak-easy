@@ -18,6 +18,7 @@ L.Db.SaveTrigger(nil, { event = "TARGET_NPC", sceneId = "combat", chance = 100, 
 L.Db.SaveTrigger(nil, { event = "ZONE_ENTER", sceneId = "combat", chance = 100, cooldown = 10, enabled = true, options = { zone = "Stormwind City", subZone = "Trade District" } })
 L.Db.SaveTrigger(nil, { event = "HEARTHSTONE_BOUND", sceneId = "tavern", chance = 100, cooldown = 10, enabled = true, options = { location = "Goldshire, Elwynn Forest" } })
 L.Db.SaveTrigger(nil, { event = "GATHER", sceneId = "tavern", chance = 100, cooldown = 10, enabled = true, options = { profession = "Herbalism" } })
+L.Db.SaveTrigger(nil, { event = "STEPS", sceneId = "tavern", chance = 100, cooldown = 10, enabled = true, options = { steps = 10000, repeating = true } })
 L.Db.SetWheelPageCount(3)
 L.Db.SetWheelSlot(1, 2, "emote:DANCE")
 
@@ -374,6 +375,9 @@ View("Trigger editor (hearthstone)", triggerEditor)
 triggerEditor:Hide()
 triggerEditor = L.Editors.Trigger(7)
 View("Trigger editor (gather)", triggerEditor)
+triggerEditor:Hide()
+triggerEditor = L.Editors.Trigger(8)
+View("Trigger editor (steps)", triggerEditor)
 triggerEditor:Hide()
 
 check(#F.errors == 0, "AceGUI raised no errors " .. table.concat(F.errors, "; "))

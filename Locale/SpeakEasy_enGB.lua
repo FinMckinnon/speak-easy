@@ -114,6 +114,9 @@ L.Text = {
     LABEL_ZONE_DELAY = "Delay after entering (seconds, 0 = at once)",
     LABEL_BIND_LOCATION = "Hearthstone location (part of a name is enough)",
     LABEL_PROFESSION = "Gathering profession",
+    LABEL_STEPS = "Steps this session",
+    LABEL_STEPS_REPEAT = "Repeat every that many steps",
+    HINT_STEPS = "Steps are estimated from the distance you walk or run on foot since you logged in. Riding, flying, swimming and taxis do not count. Turn Repeat off to play it once per session. So far: %d.",
     LABEL_WHEEL_PAGES = "Pages",
     LABEL_WHEEL_SIZE = "Wheel size",
     LABEL_WHEEL_REMEMBER = "Open the wheel on the last page used (off: always page 1)",
@@ -220,6 +223,9 @@ L.Text = {
     EVENT_GATHER = "Gather",
     EVENT_ZONE_ENTER = "Enter a zone",
     EVENT_HEARTHSTONE_BOUND = "Set your hearthstone",
+    EVENT_STEPS = "Walk a number of steps",
+    EVENT_STEPS_ONCE = "(%d steps)",
+    EVENT_STEPS_EVERY = "(every %d steps)",
     EVENT_BELOW = "(below %s%%)",
     EVENT_LOW_HEALTH_WARNING = "(game warning at %s%%)",
     EVENT_NAMED_NPC = "named %s",
@@ -255,6 +261,7 @@ L.Text = {
     VAR_healthPercent = "Your health",
     VAR_spellName = "Spell that fired a spell trigger",
     VAR_itemName = "The item you used, for item and eat or drink triggers",
+    VAR_steps = "Steps walked this session",
 
     -- Variable examples
     EXAMPLE_ITEM = "Haunch of Meat",

@@ -109,9 +109,10 @@ Result: no line repeats back to back, and every line is used once per cycle.
 **Triggers**
 
 - FR19: A Triggers tab lists event triggers. Each maps one event to one scene, with a chance % (default 30%), its own cooldown (default 60 s) and an enabled toggle.
-- FR20: Events: enter combat, leave combat, low health (threshold %, default 30%, or the game's own warning at 35% where health is hidden), death, cast a named spell, eat or drink, gather, mount up, enter a rest area (inn or city), target an NPC, enter a zone, bind a hearthstone.
+- FR20: Events: enter combat, leave combat, low health (threshold %, default 30%, or the game's own warning at 35% where health is hidden), death, cast a named spell, eat or drink, gather, mount up, enter a rest area (inn or city), target an NPC, enter a zone, bind a hearthstone, walk a number of steps.
 - FR20a: Target triggers filter by part of an NPC's name, its rank (any, elite or boss, rare, normal) and a distance band in yards, where 0 means no limit. They fire when a fitting NPC becomes the target or comes into the band, once per approach, not on every poll while it still fits.
 - FR20b: Zone triggers filter by part of the zone and subzone names. They fire on entering a matching place, so a zone-only trigger does not fire again as you move between its districts, while a district (subzone) trigger fires when you enter that district. An optional delay (0-60 s) postpones the line after entry; leaving the matching place before it elapses cancels it. Hearthstone triggers filter by part of the bound location. Gather triggers filter by herbalism, mining, skinning or fishing, and fire once per gathering cast, when the client reports the cast sent or succeeds. Their Say, Yell and Emote lines go out on the release of the key or click that started the cast, so gathering needs no extra press.
+- FR20c: Step triggers fire when the steps walked this session reach their count (100-100000, default 1000), either once per session or at every multiple of it (the default). WoW has no step counter, so steps are estimated from distance on foot: `GetUnitSpeed("player")` is added up on the 0.5 s poll and divided by 1.5 yards per step. Riding, flying, swimming, taxis and vehicles do not count. The count starts at 0 on a fresh login (`PLAYER_ENTERING_WORLD` with `isInitialLogin`), is kept per character across /reload and loading screens, and is shown by the `{steps}` variable. A milestone already passed when a trigger is made or edited does not fire.
 - FR21: Party, Raid and Instance channels are sent immediately when a trigger fires.
 - FR22: Say, Yell and Emote are sent immediately inside instances, and anywhere on a client that reports addon chat is unrestricted (`C_ChatInfo.AreOutgoingAddonChatMessagesRestricted()` returns false, as on a tournament realm). Elsewhere the line is primed: by default it goes out with the next key press or click, and if the player chooses the Speak key on the Hotkeys tab, a small prompt shows the line and only that key sends it. A primed line expires after 8 seconds (adjustable).
 - FR23: A global mute toggle (slash command and minimap right click) pauses all triggers, e.g. during raids.
@@ -288,7 +289,7 @@ SpeakEasyDB = {
         {
             -- ENTER_COMBAT, LEAVE_COMBAT, LOW_HEALTH, DEATH, SPELL_CAST,
             -- EAT_DRINK, GATHER, MOUNT, REST_AREA, TARGET_NPC, ZONE_ENTER,
-            -- HEARTHSTONE_BOUND
+            -- HEARTHSTONE_BOUND, STEPS
             event = "LOW_HEALTH",
             options = { threshold = 30 },
             -- SPELL_CAST: spells = { { spell = "Fireball", id = 133, item = nil } }
@@ -296,6 +297,7 @@ SpeakEasyDB = {
             -- ZONE_ENTER: zone = "Stormwind City", subZone = "Trade District", delay = 0
             -- HEARTHSTONE_BOUND: location = "Goldshire"
             -- GATHER: profession = "Herbalism"
+            -- STEPS: steps = 1000, repeating = true
             sceneId = "combat",
             chance = 30,              -- percent
             cooldown = 60,            -- seconds
@@ -318,7 +320,8 @@ SpeakEasyDB = {
         prompt = {},                  -- primed line prompt position
 }
 
--- SavedVariablesPerCharacter: SpeakEasyCharDB = { profile = "p2" }
+-- SavedVariablesPerCharacter: SpeakEasyCharDB = { profile = "p2", sessionYards = 0 }
+-- sessionYards: distance walked on foot since login, for step triggers and {steps}
 
 -- Runtime only, rebuilt on load (not saved)
 -- bags[sceneId] = { remaining = { lineIndex, ... }, last = lineIndex }

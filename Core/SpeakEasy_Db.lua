@@ -20,8 +20,11 @@ L.Db.CHANNELS = { "SAY", "EMOTE", "YELL", "PARTY", "RAID", "INSTANCE_CHAT", "AUT
 L.Db.EVENTS = {
     "ENTER_COMBAT", "LEAVE_COMBAT", "LOW_HEALTH", "DEATH",
     "SPELL_CAST", "EAT_DRINK", "GATHER", "MOUNT",
-    "REST_AREA", "TARGET_NPC", "ZONE_ENTER", "HEARTHSTONE_BOUND",
+    "REST_AREA", "TARGET_NPC", "ZONE_ENTER", "HEARTHSTONE_BOUND", "STEPS",
 }
+-- Bounds of a step trigger's count.
+L.Db.MIN_STEPS = 100
+L.Db.MAX_STEPS = 100000
 -- What a target trigger can ask for: any NPC, elites and bosses, rares, or normals.
 L.Db.RANKS = { "any", "elite", "rare", "normal" }
 -- What a gathering trigger can ask for.
@@ -280,6 +283,9 @@ local function CleanTrigger(trigger)
         clean.options.location = Filter(options.location, 64)
     elseif event == "GATHER" then
         clean.options.profession = VALID_PROFESSION[options.profession] and options.profession or "any"
+    elseif event == "STEPS" then
+        clean.options.steps = math.floor(Number(options.steps, L.Db.MIN_STEPS, L.Db.MAX_STEPS, 1000))
+        clean.options.repeating = options.repeating ~= false
     end
 
     return clean
@@ -563,6 +569,8 @@ function L.Db.Load()
     local character = type(SpeakEasyCharDB) == "table" and SpeakEasyCharDB or {}
     SpeakEasyCharDB = {
         profile = ResolveCharacter(character, name .. "-" .. realm, name, realm),
+        -- Yards walked on foot this session, kept so a /reload does not reset them.
+        sessionYards = math.max(0, tonumber(character.sessionYards) or 0),
         -- 1.1 keys, kept for one release like the account ones.
         useOwn = character.useOwn, scenes = character.scenes, triggers = character.triggers, wheelPages = character.wheelPages,
     }

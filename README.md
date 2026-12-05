@@ -54,6 +54,10 @@ Make a trigger with the **Target an NPC** event. Type part of the NPC's name, su
 
 Use **Enter a zone** with part of a zone, city or district (subzone) name, so a line plays when you walk into Stormwind or into its Trade District. Set **Delay after entering** to wait a few seconds before the line plays; leaving the place before then cancels it. Use **Gather** to pick herbalism, mining, skinning or fishing, or leave it on any gathering. **Set your hearthstone** can match part of the inn's location, and **Cast a spell** matches by spell id as well as name.
 
+### Can a line play after I've walked a long way?
+
+Yes. Use **Walk a number of steps** and set how many steps. Leave **Repeat every that many steps** on to play the line at every milestone (1000, 2000, 3000...), or turn it off to play it once per session. WoW doesn't count steps, so they're estimated from the distance you walk or run on foot since you logged in, at about 1.5 yards a step. Riding, flying, swimming and taxis don't count, and a /reload keeps the count. Put `{steps}` in a line to say the count, like "That's {steps} steps today!"
+
 ### Why didn't my trigger say anything?
 
 Each trigger has a chance and a cooldown, and only one trigger line plays every few seconds. Type `/speakeasy debug` and chat will tell you why each trigger did or didn't play.

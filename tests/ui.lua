@@ -323,6 +323,22 @@ Find(gatherEditor, Shows("Save"))[1]:Fire("OnClick")
 local gatherSaved = L.Db.Set().triggers[#L.Db.Set().triggers]
 check(gatherSaved.options.profession == "Mining", "the gather trigger saves its profession")
 
+local stepsEditor = L.Editors.Trigger(nil)
+Find(stepsEditor, Labelled(L.Text.LABEL_EVENT))[1]:Fire("OnValueChanged", "STEPS")
+local stepsSlider = Find(stepsEditor, Labelled(L.Text.LABEL_STEPS))[1]
+check(stepsSlider ~= nil, "the steps event offers a step count")
+stepsSlider:Fire("OnValueChanged", 5000)
+local repeatToggle = Find(stepsEditor, function(w)
+    return w.type == "CheckBox" and w.text and w.text.text == L.Text.LABEL_STEPS_REPEAT
+end)[1]
+check(repeatToggle ~= nil and repeatToggle.checked, "the steps event repeats by default")
+repeatToggle:SetValue(false)
+repeatToggle:Fire("OnValueChanged", false)
+Find(stepsEditor, Shows("Save"))[1]:Fire("OnClick")
+local stepsSaved = L.Db.Set().triggers[#L.Db.Set().triggers]
+check(stepsSaved.event == "STEPS" and stepsSaved.options.steps == 5000 and stepsSaved.options.repeating == false,
+    "the steps trigger saves its count and whether it repeats")
+
 local bindEditor = L.Editors.Trigger(nil)
 Find(bindEditor, Labelled(L.Text.LABEL_EVENT))[1]:Fire("OnValueChanged", "HEARTHSTONE_BOUND")
 check(Find(bindEditor, Labelled(L.Text.LABEL_BIND_LOCATION))[1] ~= nil,

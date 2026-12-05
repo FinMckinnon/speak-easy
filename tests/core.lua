@@ -677,6 +677,70 @@ check(#M.sent == sentBefore, "an ordinary cast sent does not gather")
 M.Fire("UNIT_SPELLCAST_SENT", "target", "Copper Vein", "gather-other", 2578)
 check(#M.sent == sentBefore, "another unit's gather does not fire")
 
+-- Steps are estimated from your speed on foot, counted from a fresh login.
+local function Walk(seconds)
+    for _ = 1, seconds do
+        M.now = M.now + 1
+        L.Triggers.Walk(1)
+    end
+end
+M.Fire("PLAYER_ENTERING_WORLD", true, false)
+check(L.Triggers.SessionSteps() == 0, "a fresh login starts the step count at 0")
+Triggers({ { event = "STEPS", sceneId = "home", options = { steps = 100, repeating = false } } })
+sentBefore = #M.sent
+M.speed = 7.5
+Walk(19)
+check(L.Triggers.SessionSteps() == 95 and #M.sent == sentBefore, "a step trigger waits for its count")
+Walk(1)
+check(#M.sent == sentBefore + 1, "a step trigger fires when the count is reached")
+Walk(40)
+check(#M.sent == sentBefore + 1, "a once per session step trigger does not fire again")
+
+M.mounted = true
+local stepsBefore = L.Triggers.SessionSteps()
+Walk(30)
+check(L.Triggers.SessionSteps() == stepsBefore, "riding does not count as steps")
+M.mounted, M.swimming = nil, true
+Walk(30)
+check(L.Triggers.SessionSteps() == stepsBefore, "swimming does not count as steps")
+M.swimming = nil
+M.speed = 0
+Walk(30)
+check(L.Triggers.SessionSteps() == stepsBefore, "standing still does not count as steps")
+M.speed = 7.5
+
+Triggers({ { event = "STEPS", sceneId = "home", options = { steps = 100 } } })
+check(L.Db.Set().triggers[1].options.repeating == true, "a step trigger repeats by default")
+sentBefore = #M.sent
+-- 300 steps so far; the next multiple of 100 fires, not the ones already passed.
+check(L.Triggers.SessionSteps() == 300, "the count so far is 300 steps")
+Walk(1)
+check(#M.sent == sentBefore, "a new step trigger does not replay passed milestones")
+Walk(19)
+check(#M.sent == sentBefore + 1, "a repeating step trigger fires at the next multiple")
+Walk(20)
+check(#M.sent == sentBefore + 2, "a repeating step trigger fires at each multiple")
+
+check(L.Play.Resolve("{steps} steps", {}) == "500 steps", "{steps} gives the session count")
+L.Db.Load()
+M.Fire("PLAYER_ENTERING_WORLD", false, true)
+check(L.Triggers.SessionSteps() == 500, "a /reload keeps the step count")
+M.Fire("PLAYER_ENTERING_WORLD", false, false)
+check(L.Triggers.SessionSteps() == 500, "a loading screen keeps the step count")
+M.Fire("PLAYER_ENTERING_WORLD", true, false)
+check(L.Triggers.SessionSteps() == 0, "a fresh login resets the step count")
+M.speed = nil
+
+L.Db.Set().triggers = { { event = "STEPS", sceneId = "home", chance = 100, cooldown = 0, enabled = true,
+    options = { steps = 5, repeating = false } } }
+L.Db.Load()
+cleaned = L.Db.Set().triggers[1].options
+check(cleaned.steps == L.Db.MIN_STEPS and cleaned.repeating == false, "step options are clamped and kept")
+check(L.Editors.EventText({ event = "STEPS", options = { steps = 1000 } }):find("every 1000 steps", 1, true),
+    "step event text names the count")
+check(L.Editors.EventText({ event = "STEPS", options = { steps = 1000, repeating = false } }):find("(1000 steps)", 1, true),
+    "once per session step event text names the count")
+
 check(L.Editors.EventText({ event = "TARGET_NPC", options = { npc = "Thrall", distanceMax = 10 } }):find("Thrall", 1, true),
     "target event text names the NPC")
 check(L.Editors.EventText({ event = "GATHER", options = { profession = "Mining" } }):find("Mining", 1, true),

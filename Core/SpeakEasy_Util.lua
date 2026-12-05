@@ -634,6 +634,30 @@ function L.Compat.LowHealthWarning()
     return frame ~= nil and frame.IsShown ~= nil and frame:IsShown() and true or false
 end
 
+-- input: nothing
+-- output: your speed in yards per second while on your own feet, or nil
+-- Reads how fast you are walking or running for step triggers. Riding,
+-- flying, swimming, taxis and vehicles are not steps, so they read as nil.
+function L.Compat.FootSpeed()
+    if not GetUnitSpeed then
+        return nil
+    end
+
+    local ok, speed = pcall(GetUnitSpeed, "player")
+    if not ok or type(speed) ~= "number" or L.Compat.IsSecret(speed) then
+        return nil
+    end
+
+    for _, check in ipairs({ IsMounted, IsFlying, IsSwimming, UnitOnTaxi, UnitInVehicle }) do
+        local checked, result = pcall(check, "player")
+        if checked and result and not L.Compat.IsSecret(result) then
+            return nil
+        end
+    end
+
+    return speed
+end
+
 -- input: a unit
 -- output: its creature id, or nil when the client does not give one
 -- Reads a target's creature id for the distance fallbacks.
