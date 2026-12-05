@@ -17,7 +17,18 @@ L.Db.MAX_TRIGGER_SPELLS = 50
 L.Db.EMOTE_SLOT = "emote:"
 
 L.Db.CHANNELS = { "SAY", "EMOTE", "YELL", "PARTY", "RAID", "INSTANCE_CHAT", "AUTO" }
-L.Db.EVENTS = { "ENTER_COMBAT", "LEAVE_COMBAT", "LOW_HEALTH", "DEATH", "SPELL_CAST", "EAT_DRINK", "MOUNT", "REST_AREA", "TARGET_NPC" }
+L.Db.EVENTS = {
+    "ENTER_COMBAT", "LEAVE_COMBAT", "LOW_HEALTH", "DEATH",
+    "SPELL_CAST", "EAT_DRINK", "GATHER", "MOUNT",
+    "REST_AREA", "TARGET_NPC", "ZONE_ENTER", "HEARTHSTONE_BOUND", "STEPS",
+}
+-- Bounds of a step trigger's count.
+L.Db.MIN_STEPS = 100
+L.Db.MAX_STEPS = 100000
+-- What a target trigger can ask for: any NPC, elites and bosses, rares, or normals.
+L.Db.RANKS = { "any", "elite", "rare", "normal" }
+-- What a gathering trigger can ask for.
+L.Db.PROFESSIONS = { "any", "Herbalism", "Mining", "Skinning", "Fishing" }
 
 -- Words /speakeasy treats as commands, so no scene id may take them.
 local RESERVED_IDS = { mute = true, speak = true, debug = true }
@@ -51,6 +62,8 @@ end
 
 local VALID_CHANNEL = SetOf(L.Db.CHANNELS)
 local VALID_EVENT = SetOf(L.Db.EVENTS)
+local VALID_RANK = SetOf(L.Db.RANKS)
+local VALID_PROFESSION = SetOf(L.Db.PROFESSIONS)
 local VALID_PAGE_KEY = SetOf(L.Db.PAGE_KEYS)
 
 -- input: nothing
@@ -100,6 +113,19 @@ end
 -- Reads a stored string safely.
 local function Text(value, limit)
     return type(value) == "string" and L.Util.Cut(value, limit) or nil
+end
+
+-- input: a value and a byte limit
+-- output: the trimmed value, or nil when it is blank
+-- Reads a stored name filter, where an empty box means "any".
+local function Filter(value, limit)
+    local text = Text(value, limit)
+    if text then
+        text = strtrim(text)
+        if text ~= "" then
+            return text
+        end
+    end
 end
 
 -- input: a value, bounds and a default
@@ -177,6 +203,10 @@ local function CleanScene(scene, taken)
         cooldown = Number(scene.cooldown, 0, 3600, 2),
         enabled = scene.enabled ~= false,
         macroName = Text(scene.macroName, 16),
+        -- A scene copied from a class pack remembers where it came from, so
+        -- an untouched copy can be removed again.
+        premade = Text(scene.premade, 32),
+        premadeKey = Text(scene.premadeKey, 32),
         lines = {},
     }
 
@@ -199,38 +229,66 @@ local function CleanTrigger(trigger)
         return nil
     end
 
+    local event = trigger.event
     local options = type(trigger.options) == "table" and trigger.options or {}
-
-    -- A trigger keeps only the options its own event uses, so ones left from
-    -- another event (say an item, after switching to eat or drink) cannot linger.
-    local isSpell = trigger.event == "SPELL_CAST"
-
-    -- Spell triggers watch a list of spells, each perhaps from an item. Ones
-    -- saved before the list held a single spell and item directly.
-    local stored = type(options.spells) == "table" and options.spells or {}
-    if type(options.spell) == "string" and #stored == 0 then
-        stored = { { spell = options.spell, item = options.item } }
-    end
-
-    local spells = {}
-    for _, entry in ipairs(isSpell and stored or {}) do
-        local spell = type(entry) == "table" and Text(entry.spell, 64)
-        if spell and strtrim(spell) ~= "" and #spells < L.Db.MAX_TRIGGER_SPELLS then
-            spells[#spells + 1] = { spell = spell, item = Text(entry.item, 64) }
-        end
-    end
-
-    return {
-        event = trigger.event,
+    local clean = {
+        event = event,
         sceneId = Text(trigger.sceneId, 64) or "",
         chance = Number(trigger.chance, 0, 100, 30),
         cooldown = Number(trigger.cooldown, 0, 3600, 60),
         enabled = trigger.enabled ~= false,
-        options = {
-            threshold = Number(options.threshold, 1, 99, 30),
-            spells = isSpell and spells or nil,
-        },
+        options = {},
     }
+
+    -- A trigger keeps only the options its own event uses, so ones left from
+    -- another event (say an item, after switching to eat or drink) cannot linger.
+    if event == "LOW_HEALTH" then
+        clean.options.threshold = Number(options.threshold, 1, 99, 30)
+    elseif event == "SPELL_CAST" then
+        -- Spell triggers watch a list of spells, each perhaps from an item. Ones
+        -- saved before the list held a single spell and item directly.
+        local stored = type(options.spells) == "table" and options.spells or {}
+        if type(options.spell) == "string" and #stored == 0 then
+            stored = { { spell = options.spell, item = options.item, id = options.spellID } }
+        end
+
+        local spells = {}
+        for _, entry in ipairs(stored) do
+            local spell = type(entry) == "table" and Text(entry.spell, 64)
+            spell = spell and strtrim(spell)
+            if spell and spell ~= "" and #spells < L.Db.MAX_TRIGGER_SPELLS then
+                local id = tonumber(entry.id)
+                if id and (id < 1 or id > 2147483647) then
+                    id = nil
+                end
+
+                spells[#spells + 1] = { spell = spell, item = Text(entry.item, 64), id = id }
+            end
+        end
+
+        clean.options.spells = spells
+    elseif event == "TARGET_NPC" then
+        clean.options.npc = Filter(options.npc, 64)
+        clean.options.rank = VALID_RANK[options.rank] and options.rank or "any"
+        clean.options.distanceMin = math.floor(Number(options.distanceMin, 0, 100, 0))
+        clean.options.distanceMax = math.floor(Number(options.distanceMax, 0, 100, 0))
+        if clean.options.distanceMax > 0 and clean.options.distanceMax < clean.options.distanceMin then
+            clean.options.distanceMax = clean.options.distanceMin
+        end
+    elseif event == "ZONE_ENTER" then
+        clean.options.zone = Filter(options.zone, 64)
+        clean.options.subZone = Filter(options.subZone, 64)
+        clean.options.delay = math.floor(Number(options.delay, 0, 60, 0))
+    elseif event == "HEARTHSTONE_BOUND" then
+        clean.options.location = Filter(options.location, 64)
+    elseif event == "GATHER" then
+        clean.options.profession = VALID_PROFESSION[options.profession] and options.profession or "any"
+    elseif event == "STEPS" then
+        clean.options.steps = math.floor(Number(options.steps, L.Db.MIN_STEPS, L.Db.MAX_STEPS, 1000))
+        clean.options.repeating = options.repeating ~= false
+    end
+
+    return clean
 end
 
 -- input: a value
@@ -301,6 +359,14 @@ local function CleanSet(set)
     end
 
     clean.wheelPages = CleanPages(set.wheelPages, clean.scenes)
+
+    -- The class packs installed in this profile, by class name.
+    clean.classScenes = {}
+    for class, on in pairs(type(set.classScenes) == "table" and set.classScenes or {}) do
+        if type(class) == "string" and on == true then
+            clean.classScenes[class] = true
+        end
+    end
 
     return clean
 end
@@ -503,6 +569,8 @@ function L.Db.Load()
     local character = type(SpeakEasyCharDB) == "table" and SpeakEasyCharDB or {}
     SpeakEasyCharDB = {
         profile = ResolveCharacter(character, name .. "-" .. realm, name, realm),
+        -- Yards walked on foot this session, kept so a /reload does not reset them.
+        sessionYards = math.max(0, tonumber(character.sessionYards) or 0),
         -- 1.1 keys, kept for one release like the account ones.
         useOwn = character.useOwn, scenes = character.scenes, triggers = character.triggers, wheelPages = character.wheelPages,
     }
@@ -571,6 +639,23 @@ function L.Db.NewProfile(name)
     L.Db.UseProfile(key)
 
     return key
+end
+
+-- input: a profile key and a new name
+-- output: the new profile's key, or nil and the reason
+-- Copies the chosen profile under a new name and switches to it.
+function L.Db.DuplicateProfile(key, name)
+    local profile = SpeakEasyDB.profiles[key]
+    local valid, err = L.Db.CheckProfileName(name)
+    if not profile or not valid then
+        return nil, err
+    end
+
+    local copy = L.Util.DeepCopy(profile)
+    local newKey = AddProfile(copy, valid, nil)
+    L.Db.UseProfile(newKey)
+
+    return newKey
 end
 
 -- input: a profile key and a new name
@@ -697,6 +782,105 @@ function L.Db.DuplicateScene(scene)
     end
 
     return L.Db.AddScene(name, scene)
+end
+
+-- input: nothing
+-- output: true and how many scenes were added, or nil and the reason
+-- Copies one class's premade scenes into the active profile, once each.
+function L.Db.InstallClassScenes()
+    local class = L.Compat.PlayerClass()
+    local pack = class and L.Premades.Classes[class]
+    if not pack then
+        return nil, L.Text.ERR_NO_CLASS_SCENES
+    end
+
+    local set = L.Db.Set()
+    local installed, existing = {}, 0
+    for _, scene in ipairs(set.scenes) do
+        if scene.premade == class and scene.premadeKey then
+            installed[scene.premadeKey] = true
+            existing = existing + 1
+        end
+    end
+
+    local added = 0
+    for _, template in ipairs(pack) do
+        if not installed[template.key] then
+            -- A scene already using the name, perhaps one this profile copied
+            -- before, is skipped rather than failing the rest of the pack.
+            local scene = L.Db.AddScene(template.name)
+            if scene then
+                scene.icon = template.icon or L.Db.DEFAULT_ICON
+                scene.channel = template.channel or "SAY"
+                scene.defaultEmote = template.defaultEmote
+                scene.cooldown = template.cooldown or 2
+                scene.enabled = template.enabled ~= false
+                scene.premade, scene.premadeKey = class, template.key
+                for _, line in ipairs(template.lines or {}) do
+                    L.Db.SaveLine(scene, nil, line)
+                end
+
+                added = added + 1
+            end
+        end
+    end
+
+    if added > 0 or existing > 0 then
+        set.classScenes[class] = true
+    end
+
+    return true, added
+end
+
+-- input: nothing
+-- output: nothing
+-- Removes this class's untouched premade copies; edited ones stay, without
+-- their premade mark, as the profile's own scenes.
+function L.Db.RemoveClassScenes()
+    local class = L.Compat.PlayerClass()
+    if not class then
+        return
+    end
+
+    local set = L.Db.Set()
+    local scenes = set.scenes
+
+    -- input: a scene id
+    -- output: true when a trigger already points at that scene
+    -- Leaves a scene a trigger uses alone, rather than breaking the trigger.
+    local function InUse(id)
+        for _, trigger in ipairs(set.triggers or {}) do
+            if trigger.sceneId == id then
+                return true
+            end
+        end
+
+        return false
+    end
+
+    for index = #scenes, 1, -1 do
+        local scene = scenes[index]
+        if scene.premade == class then
+            if L.Premades.Edited(scene, L.Premades.Find(class, scene.premadeKey)) or InUse(scene.id) then
+                scene.premade, scene.premadeKey = nil, nil
+            else
+                for _, page in ipairs(set.wheelPages or {}) do
+                    for slot = 1, L.Db.WHEEL_SLOTS do
+                        if page[slot] == scene.id then
+                            page[slot] = ""
+                            page.icons[slot] = nil
+                        end
+                    end
+                end
+
+                L.Db.DeleteScene(index)
+            end
+        end
+    end
+
+    set.classScenes[class] = nil
+
+    return true
 end
 
 -- input: a scene and a new name

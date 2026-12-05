@@ -51,6 +51,21 @@ local function Region(kind, parent)
 end
 M.Region = Region
 
+-- Blizzard's low health warning. Its shown state is readable where health is
+-- not, and Show and Hide run the hooks the addon puts on it.
+LowHealthFrame = Region("Frame")
+LowHealthFrame.shown = false
+function LowHealthFrame:HookScript(name, fn)
+    self.hooks = self.hooks or {}
+    self.hooks[name] = self.hooks[name] or {}
+    self.hooks[name][#self.hooks[name] + 1] = fn
+end
+function LowHealthFrame:RunHooks(name)
+    for _, fn in ipairs(self.hooks and self.hooks[name] or {}) do fn(self) end
+end
+function LowHealthFrame:Show() self.shown = true; self:RunHooks("OnShow") end
+function LowHealthFrame:Hide() self.shown = false; self:RunHooks("OnHide") end
+
 CreateFrame = function(kind, name, parent)
     local f = Region(kind or "Frame", parent)
     M.allFrames[#M.allFrames + 1] = f
@@ -125,10 +140,36 @@ UnitExists = function(u) return Unit(u) ~= nil end
 UnitName = function(u) local d = Unit(u); return d and d.name end
 M.realm = "Silvermoon"
 GetRealmName = function() return M.realm end
-UnitClass = function(u) local d = Unit(u); return d and d.class end
+UnitClass = function(u) local d = Unit(u); return d and d.class, d and d.class and d.class:upper() end
 UnitRace = function(u) local d = Unit(u); return d and d.race end
 UnitIsPlayer = function(u) local d = Unit(u); return d and d.isPlayer end
-UnitIsDead = function() return false end
+UnitIsDead = function(u) local d = Unit(u); return d and d.dead or false end
+UnitClassification = function(u) local d = Unit(u); return d and d.classification or "normal" end
+UnitGUID = function(u) local d = Unit(u); return d and d.guid end
+UnitCreatureID = function(u) local d = Unit(u); return d and d.creatureID end
+UnitDistanceSquared = function(u)
+    local d = Unit(u)
+    local distance = d and d.distance
+    if distance then
+        return distance * distance, true
+    end
+
+    return 0, false
+end
+-- Forever leaves a target NPC's squared distance unchecked; these are the
+-- fallbacks the addon uses there.
+ClosestUnitPosition = function(id)
+    local position = M.closestPositions and M.closestPositions[id]
+    if position then
+        return 0, 0, position
+    end
+end
+UnitPosition = function(u)
+    local position = M.positions and M.positions[u]
+    if position then
+        return position[1], position[2], 0, position[3] or 1
+    end
+end
 -- A secret value errors on any sum or comparison, as on Retail 12.
 local SECRET_MT = { __div = function() error("attempt to perform arithmetic on a secret number value") end,
     __lt = function() error("attempt to compare a secret number value") end, __le = function() error("secret") end }
@@ -141,6 +182,7 @@ UnitHealth = function(u) return Unit(u).health end
 UnitHealthMax = function(u) return Unit(u).max end
 GetZoneText = function() return M.zone end
 GetSubZoneText = function() return M.subZone end
+GetBindLocation = function() return M.bindLocation end
 GetGuildInfo = function() return M.guild end
 GetGameTime = function() return M.hour, 0 end
 LE_PARTY_CATEGORY_INSTANCE = 2
@@ -148,6 +190,12 @@ IsInInstance = function() return M.instance end
 IsInGroup = function(category) if category then return M.instanceGroup end return M.group or M.raid end
 IsInRaid = function() return M.raid end
 IsMounted = function() return M.mounted end
+-- Your speed in yards per second, and the ways of moving that are not steps.
+GetUnitSpeed = function() return M.speed or 0 end
+IsFlying = function() return M.flying end
+IsSwimming = function() return M.swimming end
+UnitOnTaxi = function() return M.taxi end
+UnitInVehicle = function() return M.vehicle end
 IsResting = function() return M.resting end
 InCombatLockdown = function() return M.combat end
 M.spells[433] = "Food"

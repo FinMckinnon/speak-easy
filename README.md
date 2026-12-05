@@ -22,7 +22,7 @@ SpeakEasy is a World of Warcraft addon that brings your character to life. Hold 
 - **Lines that don't repeat**: every line in a scene gets said once before any comes round again, and never the same one twice in a row.
 - **Bar buttons**: drag a scene onto your action bar and pick any icon for it. Each press says the next line.
 - **Variables**: drop in your target's name, the zone, the time of day and more from a menu while you write.
-- **Triggers**: play a scene when you enter combat, cast a spell, eat or drink, mount up, die, reach an inn or city, or target an NPC.
+- **Triggers**: play a scene when you enter combat, cast a spell, gather herbs or ore, eat or drink, mount up, die, reach an inn or city, set your hearthstone, or target an NPC such as a boss or an innkeeper.
 - **Emotes with lines**: give a line its own emote, or a scene a default one, so your character waves as they say hello.
 
 ## Getting started
@@ -44,7 +44,19 @@ Yes. Make a scene with one line, set its channel to Party, Raid, Instance or Aut
 
 ### Can my character speak automatically in combat?
 
-Yes, with triggers. Party, raid and instance lines go out straight away. Outside instances, the game only lets Say, Yell and Emote go out from a key press, so those lines wait and go out with your next key press, usually your next ability. If you'd rather choose when they go out, switch to a Speak key on the Hotkeys tab.
+Yes, with triggers. Party, raid and instance lines go out straight away. Outside instances, a client that restricts addon chat only lets Say, Yell and Emote go out from a key press or click, so those lines wait and go out with your next key press or click, usually your next ability or the release of the click that started a gather. A client that allows addon chat, such as a tournament realm, sends them at once. If you'd rather choose when they go out, switch to a Speak key on the Hotkeys tab.
+
+### How do I react to a boss or an innkeeper?
+
+Make a trigger with the **Target an NPC** event. Type part of the NPC's name, such as "Innkeeper" or "Thrall", choose a rank if you only want elites or rares, and set a distance band in yards. The scene plays when you target an NPC that fits, or when you walk into range while keeping it targeted. Leave the farthest distance at 0 for no upper limit, and the closest at 0 to allow any distance.
+
+### How do I react to a city or a gathering profession?
+
+Use **Enter a zone** with part of a zone, city or district (subzone) name, so a line plays when you walk into Stormwind or into its Trade District. Set **Delay after entering** to wait a few seconds before the line plays; leaving the place before then cancels it. Use **Gather** to pick herbalism, mining, skinning or fishing, or leave it on any gathering. **Set your hearthstone** can match part of the inn's location, and **Cast a spell** matches by spell id as well as name.
+
+### Can a line play after I've walked a long way?
+
+Yes. Use **Walk a number of steps** and set how many steps. Leave **Repeat every that many steps** on to play the line at every milestone (1000, 2000, 3000...), or turn it off to play it once per session. WoW doesn't count steps, so they're estimated from the distance you walk or run on foot since you logged in, at about 1.5 yards a step. Riding, flying, swimming and taxis don't count, and a /reload keeps the count. Put `{steps}` in a line to say the count, like "That's {steps} steps today!"
 
 ### Why didn't my trigger say anything?
 
@@ -54,9 +66,13 @@ Each trigger has a chance and a cooldown, and only one trigger line plays every 
 
 Yes. Any slot can hold a single emote, like /dance or /bow.
 
-### Why is there no low health trigger on Retail?
+### What are class scenes?
 
-Retail keeps your health hidden from addons, so it can't tell when you're low. The trigger is there on Classic and Forever.
+The Scenes tab has a checkbox that copies a small set of scenes for your class into the profile: spell casts, class quests and encounters. They are ordinary scenes, so rename, edit or delete them freely. The premade set is never changed, and turning the checkbox off removes copies you did not edit; edited ones, and ones a trigger points at, stay as your own scenes. A premade scene whose name is already taken is skipped rather than failing the rest.
+
+### Why does low health fire at 35% on some game versions?
+
+Retail 12 and Forever keep your health hidden from addons, so a low health trigger follows the game's own low health warning instead of its threshold. That warning appears at 35%, so the trigger fires there, and `{healthPercent}` stays blank. The warning must be turned on in the game's settings, and it can be hidden while dead, in cinematics or behind a fullscreen panel.
 
 ## Commands
 

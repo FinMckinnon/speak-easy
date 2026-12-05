@@ -12,10 +12,18 @@ local QUIET = L.Style.COLOURS.secondary
 
 local lineWindow, triggerWindow, iconWindow
 
--- The trigger editor's height, taller for a spell trigger's list of spells.
+-- The trigger editor's height, taller for events with more options.
 local TRIGGER_EDITOR_HEIGHT = 340
 local SPELL_EDITOR_HEIGHT = 480
 local SPELL_LIST_HEIGHT = 120
+local EVENT_EDITOR_HEIGHT = {
+    SPELL_CAST = SPELL_EDITOR_HEIGHT,
+    TARGET_NPC = 520,
+    ZONE_ENTER = 480,
+    HEARTHSTONE_BOUND = 400,
+    GATHER = 400,
+    STEPS = 440,
+}
 
 -- input: nothing
 -- output: nothing
@@ -459,6 +467,10 @@ function L.Editors.EventText(trigger, nameOnly)
     elseif nameOnly then
         return text
     elseif trigger.event == "LOW_HEALTH" then
+        if L.Compat.HealthHidden() then
+            return text .. " " .. L.Text.EVENT_LOW_HEALTH_WARNING:format(L.Compat.LOW_HEALTH_WARNING_PERCENT)
+        end
+
         return text .. " " .. L.Text.EVENT_BELOW:format(trigger.options.threshold)
     elseif trigger.event == "SPELL_CAST" then
         local spells = trigger.options.spells or {}
@@ -474,6 +486,68 @@ function L.Editors.EventText(trigger, nameOnly)
         end
 
         return name
+    elseif trigger.event == "TARGET_NPC" then
+        local options = trigger.options or {}
+        local parts = {}
+        if options.npc then
+            parts[#parts + 1] = L.Text.EVENT_NAMED_NPC:format(L.Util.Escape(options.npc))
+        end
+
+        if options.rank and options.rank ~= "any" then
+            parts[#parts + 1] = L.Text["RANK_" .. options.rank:upper()] or options.rank
+        end
+
+        local low = math.floor(tonumber(options.distanceMin) or 0)
+        local high = math.floor(tonumber(options.distanceMax) or 0)
+        if low > 0 or high > 0 then
+            if high > 0 then
+                parts[#parts + 1] = L.Text.EVENT_DISTANCE_BAND:format(low, high)
+            else
+                parts[#parts + 1] = L.Text.EVENT_DISTANCE_MIN:format(low)
+            end
+        end
+
+        if #parts > 0 then
+            return text .. " " .. table.concat(parts, ", ")
+        end
+    elseif trigger.event == "ZONE_ENTER" then
+        local options = trigger.options or {}
+        local where
+        if options.zone and options.subZone then
+            where = L.Text.EVENT_ZONE_BOTH:format(
+                L.Util.Escape(options.zone), L.Util.Escape(options.subZone))
+        elseif options.zone then
+            where = L.Text.EVENT_ZONE:format(L.Util.Escape(options.zone))
+        elseif options.subZone then
+            where = L.Text.EVENT_SUBZONE:format(L.Util.Escape(options.subZone))
+        end
+
+        local delay = math.floor(tonumber(options.delay) or 0)
+        if delay > 0 then
+            local after = L.Text.EVENT_AFTER:format(delay)
+            where = where and (where .. ", " .. after) or after
+        end
+
+        if where then
+            return text .. " " .. where
+        end
+    elseif trigger.event == "HEARTHSTONE_BOUND" then
+        local options = trigger.options or {}
+        if options.location then
+            return text .. " " .. L.Text.EVENT_AT:format(L.Util.Escape(options.location))
+        end
+    elseif trigger.event == "GATHER" then
+        local options = trigger.options or {}
+        if options.profession and options.profession ~= "any" then
+            return text .. " " .. (L.Text["PROFESSION_" .. options.profession:upper()] or options.profession)
+        end
+    elseif trigger.event == "STEPS" then
+        local options = trigger.options or {}
+        local steps = math.floor(tonumber(options.steps) or 0)
+        if steps > 0 then
+            local format = options.repeating == false and L.Text.EVENT_STEPS_ONCE or L.Text.EVENT_STEPS_EVERY
+            return text .. " " .. format:format(steps)
+        end
     end
 
     return text
@@ -512,6 +586,18 @@ function L.Editors.Trigger(index)
         sceneOrder[#sceneOrder + 1] = scene.id
     end
 
+    local ranks, rankOrder = {}, {}
+    for _, rank in ipairs(L.Db.RANKS) do
+        ranks[rank] = L.Text["RANK_" .. rank:upper()] or rank
+        rankOrder[#rankOrder + 1] = rank
+    end
+
+    local professions, professionOrder = {}, {}
+    for _, profession in ipairs(L.Db.PROFESSIONS) do
+        professions[profession] = L.Text["PROFESSION_" .. profession:upper()] or profession
+        professionOrder[#professionOrder + 1] = profession
+    end
+
     local Build
 
     -- input: nothing
@@ -538,8 +624,19 @@ function L.Editors.Trigger(index)
     -- Rebuilds the editor's controls, since each event has its own option.
     Build = function(focusSpell)
         window:ReleaseChildren()
-        -- The spell list needs room; other events need less.
-        window:SetHeight(draft.event == "SPELL_CAST" and SPELL_EDITOR_HEIGHT or TRIGGER_EDITOR_HEIGHT)
+        -- Events with more options need more room.
+        window:SetHeight(EVENT_EDITOR_HEIGHT[draft.event] or TRIGGER_EDITOR_HEIGHT)
+
+        -- input: a label, the starting text and a change callback
+        -- output: the edit box
+        -- Adds a filter box that saves as it is typed, not only on Enter.
+        local function FilterInput(label, text, onChange)
+            local input = L.UI.Input(window, label, text, nil, onChange)
+            input:SetCallback("OnTextChanged", Safe(function(_, _, value)
+                onChange(value)
+            end))
+            return input
+        end
 
         L.UI.Select(window, L.Text.LABEL_EVENT, draft.event, events, eventOrder, nil, function(event)
             draft.event = event
@@ -547,9 +644,16 @@ function L.Editors.Trigger(index)
         end)
 
         if draft.event == "LOW_HEALTH" then
-            L.UI.Range(window, L.Text.LABEL_THRESHOLD, 5, 95, 1, draft.options.threshold, nil, function(value)
-                draft.options.threshold = value
-            end)
+            if L.Compat.HealthHidden() then
+                -- The game's warning always appears at its own point, so there is
+                -- no threshold to set; the trigger stores that point instead.
+                draft.options.threshold = L.Compat.LOW_HEALTH_WARNING_PERCENT
+                L.UI.Label(window, L.Text.HINT_LOW_HEALTH_WARNING:format(draft.options.threshold), nil)
+            else
+                L.UI.Range(window, L.Text.LABEL_THRESHOLD, 5, 95, 1, draft.options.threshold, nil, function(value)
+                    draft.options.threshold = value
+                end)
+            end
         elseif draft.event == "SPELL_CAST" then
             draft.options.spells = draft.options.spells or {}
             local spells = draft.options.spells
@@ -558,7 +662,7 @@ function L.Editors.Trigger(index)
             -- output: nothing
             -- Adds the spell, or the spell an item casts, to the list, once.
             local function Add(text)
-                local spell, item = L.Compat.SpellOrItem(text)
+                local spell, item, spellID = L.Compat.SpellOrItem(text)
                 if spell == "" then
                     return
                 end
@@ -570,7 +674,7 @@ function L.Editors.Trigger(index)
                 end
 
                 if #spells < L.Db.MAX_TRIGGER_SPELLS then
-                    spells[#spells + 1] = { spell = spell, item = item }
+                    spells[#spells + 1] = { spell = spell, item = item, id = spellID }
                 end
 
                 -- Rebuilt on the next frame, not inside the box's own callback.
@@ -612,6 +716,64 @@ function L.Editors.Trigger(index)
             if focusSpell then
                 input:SetFocus()
             end
+        elseif draft.event == "TARGET_NPC" then
+            draft.options.npc = draft.options.npc or ""
+            FilterInput(L.Text.LABEL_NPC, draft.options.npc, function(value)
+                draft.options.npc = strtrim(value)
+            end)
+
+            L.UI.Select(window, L.Text.LABEL_NPC_RANK, draft.options.rank or "any",
+                ranks, rankOrder, nil, function(rank)
+                    draft.options.rank = rank
+                end)
+
+            L.UI.Range(window, L.Text.LABEL_DISTANCE_MIN, 0, 100, 1,
+                draft.options.distanceMin or 0, nil, function(value)
+                    draft.options.distanceMin = value
+                end)
+            L.UI.Range(window, L.Text.LABEL_DISTANCE_MAX, 0, 100, 1,
+                draft.options.distanceMax or 0, nil, function(value)
+                    draft.options.distanceMax = value
+                end)
+        elseif draft.event == "ZONE_ENTER" then
+            draft.options.zone = draft.options.zone or ""
+            FilterInput(L.Text.LABEL_ZONE, draft.options.zone, function(value)
+                draft.options.zone = strtrim(value)
+            end)
+
+            draft.options.subZone = draft.options.subZone or ""
+            FilterInput(L.Text.LABEL_SUBZONE, draft.options.subZone, function(value)
+                draft.options.subZone = strtrim(value)
+            end)
+
+            L.UI.Range(window, L.Text.LABEL_ZONE_DELAY, 0, 60, 1,
+                draft.options.delay or 0, nil, function(value)
+                    draft.options.delay = value
+                end)
+        elseif draft.event == "HEARTHSTONE_BOUND" then
+            draft.options.location = draft.options.location or ""
+            FilterInput(L.Text.LABEL_BIND_LOCATION, draft.options.location, function(value)
+                draft.options.location = strtrim(value)
+            end)
+        elseif draft.event == "GATHER" then
+            L.UI.Select(window, L.Text.LABEL_PROFESSION, draft.options.profession or "any",
+                professions, professionOrder, nil, function(profession)
+                    draft.options.profession = profession
+                end)
+        elseif draft.event == "STEPS" then
+            draft.options.steps = draft.options.steps or 1000
+            if draft.options.repeating == nil then
+                draft.options.repeating = true
+            end
+
+            L.UI.Range(window, L.Text.LABEL_STEPS, L.Db.MIN_STEPS, 20000, 100,
+                draft.options.steps, nil, function(value)
+                    draft.options.steps = value
+                end)
+            L.UI.Toggle(window, L.Text.LABEL_STEPS_REPEAT, draft.options.repeating, nil, function(value)
+                draft.options.repeating = value
+            end)
+            L.UI.Label(window, L.Text.HINT_STEPS:format(L.Triggers.SessionSteps()), nil)
         end
 
         L.UI.Select(window, L.Text.LABEL_SCENE, draft.sceneId, scenes, sceneOrder, nil, function(id)

@@ -16,7 +16,7 @@ local FOOTER_HEIGHT = 40
 -- no target name box; and
 -- the scene header, the Delivery card, and the Lines card's heading and
 -- toolbar; plus, for both, the footer under them.
-local SCENE_LIST_CHROME = 142 + FOOTER_HEIGHT
+local SCENE_LIST_CHROME = 168 + FOOTER_HEIGHT
 local LINE_LIST_CHROME = 262 + FOOTER_HEIGHT
 local MINIMAP_ICON = "Interface\\Icons\\INV_Misc_Note_01"
 -- The actions every line and trigger row offers.
@@ -133,6 +133,25 @@ local function BuildSidebar(sidebar, container)
             Refresh()
         end)
     end, "primary")
+
+    local class = L.Compat.PlayerClass()
+    if class and L.Premades.Classes[class] then
+        local set = L.Db.Set()
+        L.UI.Toggle(sidebar, L.Text.LABEL_CLASS_SCENES, set.classScenes[class], nil, function(on)
+            local done, err = true, nil
+            if on then
+                done, err = L.Db.InstallClassScenes()
+            else
+                L.Db.RemoveClassScenes()
+            end
+
+            if not done then
+                L.Util.Print(err, "error")
+            end
+
+            Refresh()
+        end)
+    end
 
     local settings = L.Db.Settings()
     L.UI.Input(sidebar, L.Text.LABEL_TARGET_FALLBACK, settings.targetFallback, nil, function(text)
@@ -507,7 +526,8 @@ local function BuildTriggersTab(container)
     local scroll = L.UI.Scroll(container)
     local triggers = L.Db.Set().triggers
 
-    local box = L.UI.Section(scroll, L.Text.HEADING_TRIGGERS, L.Text.HINT_TRIGGERS)
+    local hint = L.Compat.ChatNeedsKeyPress() and L.Text.HINT_TRIGGERS or L.Text.HINT_TRIGGERS_FREE
+    local box = L.UI.Section(scroll, L.Text.HEADING_TRIGGERS, hint)
     L.UI.Button(box, L.Text.BUTTON_NEW_TRIGGER, 0.2, function()
         L.Editors.Trigger(nil)
     end, "primary")
@@ -630,6 +650,22 @@ local function BuildProfilesTab(container)
             end
         end)
     end)
+    buttons.duplicate = L.UI.Button(column, L.Text.BUTTON_DUPLICATE_PROFILE, nil, function()
+        local key = state.profile
+        local profile = SpeakEasyDB.profiles[key]
+        if not profile then
+            return
+        end
+
+        L.UI.Prompt(L.Text.PROMPT_DUPLICATE_PROFILE,
+            L.Util.Cut(profile.name .. " " .. L.Text.COPY_SUFFIX, L.Db.MAX_NAME), function(name)
+                local newKey, err = L.Db.DuplicateProfile(key, name)
+                if Done(newKey, err) then
+                    state.profile = newKey
+                    ProfileChanged()
+                end
+            end)
+    end)
     buttons.rename = L.UI.Button(column, L.Text.BUTTON_RENAME_PROFILE, nil, function()
         local key = state.profile
         L.UI.Prompt(L.Text.PROMPT_RENAME_PROFILE, SpeakEasyDB.profiles[key].name, function(name)
@@ -715,7 +751,7 @@ local function BuildHotkeysTab(container)
         PageKeyPicker(jump, L.Text.BINDING_PAGE_N:format(page), tostring(page), 0.2)
     end
 
-    -- Either the Speak key sends a primed line, or the next key press does.
+    -- Either the Speak key sends a primed line, or the next key press or click does.
     local primed = L.UI.Section(scroll, L.Text.HEADING_PRIMED, L.Text.CAPTION_PRIMED)
     local modes = { key = L.Text.OPTION_SPEAK_KEY, any = L.Text.OPTION_ANY_KEY }
     local speakPicker

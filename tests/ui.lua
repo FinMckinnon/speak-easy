@@ -160,6 +160,15 @@ check(_G.SpeakEasyLineEditor == nil and _G.SpeakEasyIconPicker == nil, "editors 
 check(tabs.selected == "profiles" and ProfileRow("Tavern Night").secondary.text == L.Text.PROFILE_ACTIVE, "the tab stays open and marks the new profile")
 L.Db.AddScene("Only Tavern")
 check(L.Db.FindScene("Only Tavern") ~= nil and #startProfile.scenes == #tavern.scenes - 1, "changes stay off the profile copied from")
+ProfileButton(L.Text.BUTTON_DUPLICATE_PROFILE):Fire("OnClick")
+dialog.editBox:SetText("Tavern Copy")
+StaticPopupDialogs.SPEAKEASY_PROMPT.OnAccept(dialog)
+local copyKey, copyProfile = L.Db.ActiveProfile()
+check(copyProfile.name == "Tavern Copy" and copyProfile.scenes ~= tavern.scenes, "Duplicate copies the selected profile")
+check(#copyProfile.scenes == #tavern.scenes and copyKey ~= tavernKey, "Duplicate starts with the same scenes")
+ProfileRow("Tavern Night"):Fire("OnClick")
+ProfileButton(L.Text.BUTTON_USE_PROFILE):Fire("OnClick")
+check(L.Db.ActiveProfile() == tavernKey, "the duplicated profile can be left again")
 ProfileButton(L.Text.BUTTON_NEW_PROFILE):Fire("OnClick")
 local chatAt = #M.chat
 dialog.editBox:SetText("aria")
@@ -277,6 +286,65 @@ check(#L.Db.Set().triggers == triggerCount + 1 and #saved.options.spells == 2 an
     "trigger saved with its list and defaults")
 check(L.Editors.EventText(saved):find("and 1 more", 1, true) ~= nil, "the trigger row says how many more spells it watches")
 
+print("Scenario trigger editor")
+local scenarioCount = #L.Db.Set().triggers
+local targetEditor = L.Editors.Trigger(nil)
+Find(targetEditor, Labelled(L.Text.LABEL_EVENT))[1]:Fire("OnValueChanged", "TARGET_NPC")
+local npcBox = Find(targetEditor, Labelled(L.Text.LABEL_NPC))[1]
+check(npcBox ~= nil and Find(targetEditor, Labelled(L.Text.LABEL_NPC_RANK))[1] ~= nil
+    and Find(targetEditor, Labelled(L.Text.LABEL_DISTANCE_MIN))[1] ~= nil
+    and Find(targetEditor, Labelled(L.Text.LABEL_DISTANCE_MAX))[1] ~= nil,
+    "the target event offers a name, a rank and a distance band")
+npcBox:Fire("OnTextChanged", "Thrall")
+Find(targetEditor, Labelled(L.Text.LABEL_NPC_RANK))[1]:Fire("OnValueChanged", "elite")
+Find(targetEditor, Labelled(L.Text.LABEL_DISTANCE_MAX))[1]:Fire("OnValueChanged", 10)
+Find(targetEditor, Shows("Save"))[1]:Fire("OnClick")
+local targetSaved = L.Db.Set().triggers[#L.Db.Set().triggers]
+check(#L.Db.Set().triggers == scenarioCount + 1 and targetSaved.options.npc == "Thrall"
+    and targetSaved.options.rank == "elite" and targetSaved.options.distanceMax == 10,
+    "the target trigger saves its name, rank and range")
+
+local zoneEditor = L.Editors.Trigger(nil)
+Find(zoneEditor, Labelled(L.Text.LABEL_EVENT))[1]:Fire("OnValueChanged", "ZONE_ENTER")
+Find(zoneEditor, Labelled(L.Text.LABEL_ZONE))[1]:Fire("OnTextChanged", "Stormwind")
+Find(zoneEditor, Labelled(L.Text.LABEL_SUBZONE))[1]:Fire("OnTextChanged", "Trade")
+local delaySlider = Find(zoneEditor, Labelled(L.Text.LABEL_ZONE_DELAY))[1]
+check(delaySlider ~= nil, "the zone event offers a delay")
+delaySlider:Fire("OnValueChanged", 6)
+Find(zoneEditor, Shows("Save"))[1]:Fire("OnClick")
+local zoneSaved = L.Db.Set().triggers[#L.Db.Set().triggers]
+check(zoneSaved.options.zone == "Stormwind" and zoneSaved.options.subZone == "Trade"
+    and zoneSaved.options.delay == 6, "the zone trigger saves its zone, subzone and delay")
+
+local gatherEditor = L.Editors.Trigger(nil)
+Find(gatherEditor, Labelled(L.Text.LABEL_EVENT))[1]:Fire("OnValueChanged", "GATHER")
+Find(gatherEditor, Labelled(L.Text.LABEL_PROFESSION))[1]:Fire("OnValueChanged", "Mining")
+Find(gatherEditor, Shows("Save"))[1]:Fire("OnClick")
+local gatherSaved = L.Db.Set().triggers[#L.Db.Set().triggers]
+check(gatherSaved.options.profession == "Mining", "the gather trigger saves its profession")
+
+local stepsEditor = L.Editors.Trigger(nil)
+Find(stepsEditor, Labelled(L.Text.LABEL_EVENT))[1]:Fire("OnValueChanged", "STEPS")
+local stepsSlider = Find(stepsEditor, Labelled(L.Text.LABEL_STEPS))[1]
+check(stepsSlider ~= nil, "the steps event offers a step count")
+stepsSlider:Fire("OnValueChanged", 5000)
+local repeatToggle = Find(stepsEditor, function(w)
+    return w.type == "CheckBox" and w.text and w.text.text == L.Text.LABEL_STEPS_REPEAT
+end)[1]
+check(repeatToggle ~= nil and repeatToggle.checked, "the steps event repeats by default")
+repeatToggle:SetValue(false)
+repeatToggle:Fire("OnValueChanged", false)
+Find(stepsEditor, Shows("Save"))[1]:Fire("OnClick")
+local stepsSaved = L.Db.Set().triggers[#L.Db.Set().triggers]
+check(stepsSaved.event == "STEPS" and stepsSaved.options.steps == 5000 and stepsSaved.options.repeating == false,
+    "the steps trigger saves its count and whether it repeats")
+
+local bindEditor = L.Editors.Trigger(nil)
+Find(bindEditor, Labelled(L.Text.LABEL_EVENT))[1]:Fire("OnValueChanged", "HEARTHSTONE_BOUND")
+check(Find(bindEditor, Labelled(L.Text.LABEL_BIND_LOCATION))[1] ~= nil,
+    "the hearthstone event offers a location")
+Find(bindEditor, Shows("Cancel"))[1]:Fire("OnClick")
+
 print("Triggers tab")
 tabs:SelectTab("triggers")
 local triggerRows = Find(tabs, OfType("SpeakEasyRow"))
@@ -287,8 +355,9 @@ check(triggerRows[2].actionButtons[1].label.text == "Edit" and triggerRows[2].ac
 Act(triggerRows[2], 1)
 check(_G.SpeakEasyTriggerEditor ~= nil, "a row's Edit opens that trigger")
 L.Editors.CloseAll()
+local triggersBeforeDelete = #L.Db.Set().triggers
 Act(Find(tabs, OfType("SpeakEasyRow"))[2], 2)
-check(#L.Db.Set().triggers == triggerCount, "a row's Delete removes that trigger")
+check(#L.Db.Set().triggers == triggersBeforeDelete - 1, "a row's Delete removes that trigger")
 tabs:SelectTab("scenes")
 
 print("Scenes")
@@ -621,14 +690,40 @@ fullEditor:Hide()
 M.Secret()
 local limited = L.Editors.Trigger(nil)
 local limitedEvents = Find(limited, Labelled(L.Text.LABEL_EVENT))[1]
-check(limitedEvents.list.LOW_HEALTH == nil and Entries(limitedEvents) == #L.Db.EVENTS - 1, "low health hidden where health is secret")
+check(limitedEvents.list.LOW_HEALTH ~= nil and Entries(limitedEvents) == #L.Db.EVENTS,
+    "low health offered where the game's warning stands in")
+limitedEvents:Fire("OnValueChanged", "LOW_HEALTH")
+check(#Find(limited, Labelled(L.Text.LABEL_THRESHOLD)) == 0, "no threshold slider where the game sets the point")
+check(#Find(limited, Shows(L.Text.HINT_LOW_HEALTH_WARNING:format(L.Compat.LOW_HEALTH_WARNING_PERCENT))) == 1,
+    "the trigger editor says where the game warns")
 limited:Hide()
 local limitedLine = L.Editors.Line(L.Db.Set().scenes[1], nil)
 local limitedVars = Find(limitedLine, Labelled(L.Text.LABEL_INSERT))[1]
 check(limitedVars.list.healthPercent == nil and limitedVars.list.zone ~= nil, "{healthPercent} left out of the variable menu")
 limitedLine:Hide()
-check(L.Editors.EventText({ event = "LOW_HEALTH", options = { threshold = 30 } }):find("not on this game version", 1, true), "an existing low health trigger is marked")
+check(L.Editors.EventText({ event = "LOW_HEALTH", options = { threshold = 30 } }):find(
+    L.Text.EVENT_LOW_HEALTH_WARNING:format(L.Compat.LOW_HEALTH_WARNING_PERCENT), 1, true),
+    "an existing low health trigger shows the game's own point")
 issecretvalue = nil
+
+print("Class scenes")
+tabs:SelectTab("scenes")
+local function ClassToggle()
+    return Find(tabs, function(w)
+        return w.type == "CheckBox" and w.text and w.text.text == L.Text.LABEL_CLASS_SCENES
+    end)[1]
+end
+local classToggle = ClassToggle()
+check(classToggle ~= nil and not classToggle.checked, "the Scenes tab offers the class scenes, off")
+classToggle:SetValue(true)
+classToggle:Fire("OnValueChanged", true)
+check(#Find(tabs, Shows("Paladin Spells")) == 1 and #Find(tabs, Shows("Paladin Class Quests")) == 1
+    and #Find(tabs, Shows("Paladin Encounters")) == 1, "the class's three scenes join the list")
+classToggle = ClassToggle()
+check(classToggle.checked, "the checkbox stays on")
+classToggle:SetValue(false)
+classToggle:Fire("OnValueChanged", false)
+check(#Find(tabs, Shows("Paladin Spells")) == 0, "turning it off removes the untouched copies")
 
 print("Closing")
 Find(Detail(), OfType("Icon"))[1]:Fire("OnClick")

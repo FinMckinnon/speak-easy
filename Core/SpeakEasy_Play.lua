@@ -83,6 +83,9 @@ L.Play.VARIABLES = {
     { key = "itemName", get = function(context)
         return context.itemName
     end },
+    { key = "steps", get = function()
+        return L.Triggers.SessionSteps()
+    end },
 }
 
 local VARIABLE_BY_KEY = {}
@@ -279,7 +282,8 @@ local function Notice(scene, message)
     end
 end
 
--- Chat types a trigger can only send from a key press outside instances.
+-- Chat types a trigger can only send from a key press outside instances on a
+-- client that restricts addon chat. Forever and tournament realms allow it.
 local PRIMED_CHANNELS = { SAY = true, YELL = true, EMOTE = true }
 
 -- input: a scene, a context table, and whether a trigger rather than a key press asked
@@ -287,8 +291,8 @@ local PRIMED_CHANNELS = { SAY = true, YELL = true, EMOTE = true }
 --         "off", "cooldown" or "nolines"
 -- Plays the scene's next line.
 function L.Play.Scene(scene, context, fromTrigger)
-    -- Outside instances, a trigger cannot send Say or Yell without a key
-    -- press, so it primes the line for the Speak key.
+    -- On a client that restricts addon chat, a trigger cannot send Say, Yell
+    -- or Emote outside an instance without a key press, so it primes the line.
     if not scene.enabled then
         if not fromTrigger then
             Notice(scene, L.Text.MSG_SCENE_DISABLED)
@@ -314,8 +318,10 @@ function L.Play.Scene(scene, context, fromTrigger)
     lastPlayed[scene.id] = now
     local channel = L.Play.Channel(scene.channel)
 
-    -- Since Retail 12.1.7 Emote needs a key press outdoors too, as Say and Yell do.
-    if fromTrigger and text ~= "" and PRIMED_CHANNELS[channel] and not IsInInstance() then
+    -- Since Retail 12.1.7 Emote needs a key press outdoors too, as Say and Yell
+    -- do. Clients that allow addon chat send the line at once.
+    if fromTrigger and text ~= "" and PRIMED_CHANNELS[channel] and not IsInInstance()
+        and L.Compat.ChatNeedsKeyPress() then
         L.Prime.Set(text, emote, channel)
         return true, "primed"
     end

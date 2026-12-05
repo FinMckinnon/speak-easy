@@ -12,7 +12,7 @@ SpeakEasy (working name) lets a roleplayer write pools of lines grouped into sce
 - One button per scene, dragged straight onto the action bar
 - Automatic triggers on game events (combat start, low health) that play a scene for you
 - Varied output: smart rotation, optional emote, variables inserted from a picker
-- Stay inside Blizzard rules: Say, Yell and Emote only ever go out on a key press outdoors
+- Stay inside Blizzard rules: Say, Yell and Emote only ever go out on a key press or click outdoors
 - Never crash: any error is caught, reported once in chat, and the rest of the addon keeps working
 
 **Non goals for v1**
@@ -109,11 +109,15 @@ Result: no line repeats back to back, and every line is used once per cycle.
 **Triggers**
 
 - FR19: A Triggers tab lists event triggers. Each maps one event to one scene, with a chance % (default 30%), its own cooldown (default 60 s) and an enabled toggle.
-- FR20: v1 events: enter combat, leave combat, low health (threshold %, default 30%), death, cast a named spell, mount up, enter a rest area (inn or city), target an NPC.
-- FR21: Channels Emote, Party, Raid and Instance are sent immediately when a trigger fires.
-- FR22: Say, Yell and Emote are sent immediately only inside instances. Elsewhere the line is primed: a small prompt shows the line and the next press of the Speak keybind sends it. A primed line expires after 8 seconds (adjustable).
+- FR20: Events: enter combat, leave combat, low health (threshold %, default 30%, or the game's own warning at 35% where health is hidden), death, cast a named spell, eat or drink, gather, mount up, enter a rest area (inn or city), target an NPC, enter a zone, bind a hearthstone, walk a number of steps.
+- FR20a: Target triggers filter by part of an NPC's name, its rank (any, elite or boss, rare, normal) and a distance band in yards, where 0 means no limit. They fire when a fitting NPC becomes the target or comes into the band, once per approach, not on every poll while it still fits.
+- FR20b: Zone triggers filter by part of the zone and subzone names. They fire on entering a matching place, so a zone-only trigger does not fire again as you move between its districts, while a district (subzone) trigger fires when you enter that district. An optional delay (0-60 s) postpones the line after entry; leaving the matching place before it elapses cancels it. Hearthstone triggers filter by part of the bound location. Gather triggers filter by herbalism, mining, skinning or fishing, and fire once per gathering cast, when the client reports the cast sent or succeeds. Their Say, Yell and Emote lines go out on the release of the key or click that started the cast, so gathering needs no extra press.
+- FR20c: Step triggers fire when the steps walked this session reach their count (100-100000, default 1000), either once per session or at every multiple of it (the default). WoW has no step counter, so steps are estimated from distance on foot: `GetUnitSpeed("player")` is added up on the 0.5 s poll and divided by 1.5 yards per step. Riding, flying, swimming, taxis and vehicles do not count. The count starts at 0 on a fresh login (`PLAYER_ENTERING_WORLD` with `isInitialLogin`), is kept per character across /reload and loading screens, and is shown by the `{steps}` variable. A milestone already passed when a trigger is made or edited does not fire.
+- FR21: Party, Raid and Instance channels are sent immediately when a trigger fires.
+- FR22: Say, Yell and Emote are sent immediately inside instances, and anywhere on a client that reports addon chat is unrestricted (`C_ChatInfo.AreOutgoingAddonChatMessagesRestricted()` returns false, as on a tournament realm). Elsewhere the line is primed: by default it goes out with the next key press or click, and if the player chooses the Speak key on the Hotkeys tab, a small prompt shows the line and only that key sends it. A primed line expires after 8 seconds (adjustable).
 - FR23: A global mute toggle (slash command and minimap right click) pauses all triggers, e.g. during raids.
 - FR24: Only one trigger line per 10 seconds across all triggers, so a busy fight can't chain several lines.
+- FR34: A Scenes tab checkbox adds a premade set of scenes for the character's class to the active profile: spell casts, class quests and encounters. The scenes are copies, so they can be edited or deleted like any other; the premade set is never changed, and turning the checkbox off removes the copies that were neither edited nor used by a trigger. A copy whose name is already taken is skipped, so the rest of the set still installs. The checkbox only appears for classes that have a set.
 
 **Error handling**
 
@@ -170,7 +174,7 @@ The selected scene's settings sit above its lines; the draggable button (bottom 
 
 - A second tab beside Scenes, listing rows of: enabled checkbox, event, scene, chance %, cooldown.
 - New trigger opens a small dialog: pick event (with its options, e.g. health threshold or spell name), pick scene, set chance and cooldown.
-- A primed Say or Yell line appears in a small movable prompt with the line text and a countdown; pressing the Speak keybind sends it.
+- A primed Say, Yell or Emote line goes out with the next key press or click; if the Speak key is chosen on the Hotkeys tab, it appears in a small movable prompt with the line text and a countdown instead, and only the Speak keybind sends it.
 
 **Small UX details**
 
@@ -183,13 +187,13 @@ The selected scene's settings sit above its lines; the draggable button (bottom 
 
 | Constraint | Impact | Decision |
 | --- | --- | --- |
-| Say and Yell need a hardware event outside instances (Retail since 8.2.5, Classic Era since 1.15.9), and Emote too since Retail 12.1.7 | Triggers cannot send them automatically in the open world | Button presses send directly. Triggers send group channels directly and prime Say, Yell and Emote lines for the Speak keybind (FR22) |
+| Say and Yell need a hardware event outside instances (Retail since 8.2.5, Classic Era since 1.15.9), and Emote too since Retail 12.1.7 and WoW Forever 1.60.1; tournament realms allow addon chat | Triggers cannot send them automatically on restricted clients | Button presses send directly. Triggers send group channels directly and prime Say, Yell and Emote lines for the next key press or click, or the Speak keybind when chosen (FR22). Ask the client at runtime with `C_ChatInfo.AreOutgoingAddonChatMessagesRestricted()` rather than keying on the game version |
 | `CreateMacro` and `EditMacro` are blocked in combat | Can't make or rename buttons mid fight | Macro body is only `/speakeasy <scene>`, so editing lines never touches the macro. Queue renames until `PLAYER_REGEN_ENABLED` |
 | Macro slots are limited (shared account pool plus per character pool) | Many scenes could fill them | Create macros only on drag, reuse existing ones by name, show the fallback from FR17 |
 | 255 character chat limit | Long lines fail once variables expand | Enforce in editor, check again after substitution and trim with a warning |
 | `DoEmote` takes an emote token, not slash text | Need a mapping | Build the emote list from the game's emote tokens at load, show friendly names |
 | Multiple game versions (Retail, Classic, Forever) | Settings, UI and combat event APIs differ | Own standalone window, no dependence on the new Settings panel; small compatibility shim |
-| Retail 12 secret values: health (and possibly other combat values) can be shown but not compared or calculated with | Low health trigger and `{healthPercent}` cannot work there | Detect the restriction at runtime (`issecretvalue` exists), not by version number. Unsupported events and variables are hidden from the editors, existing ones are marked "not on this game version", and secret values are skipped without an error. Each game install keeps its own SavedVariables, so no per version config file is needed |
+| Secret values (Retail 12 and Forever): health (and possibly other combat values) can be shown but not compared or calculated with | `{healthPercent}` cannot work there, and a low health trigger cannot use its own threshold | Detect the restriction at runtime (`issecretvalue` exists), not by version number. Where health is hidden, low health uses the game's own warning: its shown state is read from `LowHealthFrame` and it appears at 35%, so the editor sets that point instead of offering a threshold. Unsupported variables are hidden from the editors, and secret values are skipped without an error. Each game install keeps its own SavedVariables, so no per version config file is needed |
 | Chat spam reports | A legal button or trigger can still get actioned | Default 2 s cooldown per scene, trigger chance and cooldown, plus the global trigger limit (FR24) |
 
 **Key decision:** the macro is a thin pointer (`/speakeasy combat`), and all content lives in SavedVariables. This sidesteps combat lockdown and the macro size limit, and lets one scene hold any number of lines.
@@ -204,7 +208,7 @@ Hold a hotkey to open a radial wheel of scenes around the cursor; move the mouse
 - FR30: Releasing inside the ring's hole, or far outside the wheel, plays nothing (cancel).
 - FR31: The wheel is a ring of 8 fixed slots (Top, Top right, ... Top left). Each slot holds a scene, a single emote, or nothing.
 - FR32: 1 to 10 pages, chosen with a slider. While the wheel key is held, scrolling the mouse wheel, the previous and next page keys, or a page 1 to 10 key turn the page, stopping at the first and last. A page key for a page that doesn't exist says so in chat. The page keys belong to the wheel only while it is held, in combat too; let go and they do whatever they normally do.
-- FR33: A Wheel tab sets the page count and the wheel size (0.5x to 2x), with a Preview button, and one sub tab per page laying out the 8 slot pickers as a compass around a ring picture. A Hotkeys tab sets the wheel key, the page keys, and whether a primed Say or Yell line goes out with the Speak key or the next key press (one or the other).
+- FR33: A Wheel tab sets the page count and the wheel size (0.5x to 2x), with a Preview button, and one sub tab per page laying out the 8 slot pickers as a compass around a ring picture. A Hotkeys tab sets the wheel key, the page keys, and whether a primed Say, Yell or Emote line goes out with the Speak key or the next key press or click (one or the other).
 - FR34: Disabled scenes and scenes with no enabled lines show greyed and do nothing when chosen. A new scene goes in the first empty slot.
 - FR35: Each slot can show an icon of its own, in place of its scene's icon or the emote icon. Click the box beside the slot's picker to choose one and right click it for the usual icon. Changing what the slot holds drops the chosen icon, and a scene's own icon is left alone.
 
@@ -213,7 +217,7 @@ Hold a hotkey to open a radial wheel of scenes around the cursor; move the mouse
 | Question | Answer |
 | --- | --- |
 | Can a binding tell press from release? | Yes. A binding declared with `runOnUp="true"` in Bindings.xml is called with `"down"` on press and `"up"` on release. |
-| Can the release send Say or Yell in the open world? | Expected yes: a key release is a hardware event, the same as the Speak key. Must be confirmed in game on Retail and Classic Era before release; if it fails, the wheel primes the line instead (FR22). |
+| Can the release send Say or Yell in the open world? | Expected yes: a key release and a mouse release are hardware events, the same as the Speak key. Must be confirmed in game on Retail and Classic Era before release; if it fails, the wheel primes the line instead (FR22). |
 | Can AceGUI draw the wheel? | No. AceGUI lays widgets out in Flow and List containers with no absolute or radial positioning, and recycles its frames between addons. The wheel is about ten plain `CreateFrame` buttons placed with `cos`/`sin` around the cursor, about 100 lines. AceGUI stays for the settings: the toggle per scene and, optionally, its `Keybinding` widget to set the key from the Options section. |
 | Does it work in combat? | Yes. The wheel itself uses non secure frames and `SendChatMessage`. The wheel key clicks a secure button whose snippet sets the page keys as override bindings on key down and clears them on key up, which the restricted environment allows in combat. Setting any key is blocked in combat. |
 | Anything that stops it? | The cursor is hidden while a mouse button is held for camera turning, so the wheel needs the cursor free. With more than 8 scenes only the chosen 8 fit. |
@@ -231,6 +235,7 @@ Hold a hotkey to open a radial wheel of scenes around the cursor; move the mouse
 | Per scene cooldown and global trigger limit | Avoids spam reports | v1 |
 | Test button (local preview) | Check wording without saying it | v1 |
 | Starter scene pack (Greeting, Farewell, Combat, Tavern) | Useful on first install | v1 |
+| Premade class scene packs | Spell casts, class quests and encounters that fit the character | v1.3 |
 | Scene wheel (hold a key, pick a scene with the mouse) | Many scenes from one key | v1 |
 | Modifier variants: Shift press uses Emote channel, Ctrl uses Party | One button, several outputs | v1.1 |
 | Line weighting (common vs rare lines) | Rare lines feel special | v1.1 |
@@ -282,8 +287,17 @@ SpeakEasyDB = {
     },
     triggers = {
         {
-            event = "LOW_HEALTH",     -- ENTER_COMBAT, LEAVE_COMBAT, LOW_HEALTH, DEATH, SPELL_CAST, MOUNT, REST_AREA, TARGET_NPC
-            options = { threshold = 30 },  -- spell = "Fireball" for SPELL_CAST
+            -- ENTER_COMBAT, LEAVE_COMBAT, LOW_HEALTH, DEATH, SPELL_CAST,
+            -- EAT_DRINK, GATHER, MOUNT, REST_AREA, TARGET_NPC, ZONE_ENTER,
+            -- HEARTHSTONE_BOUND, STEPS
+            event = "LOW_HEALTH",
+            options = { threshold = 30 },
+            -- SPELL_CAST: spells = { { spell = "Fireball", id = 133, item = nil } }
+            -- TARGET_NPC: npc = "Innkeeper", rank = "any", distanceMin = 0, distanceMax = 10
+            -- ZONE_ENTER: zone = "Stormwind City", subZone = "Trade District", delay = 0
+            -- HEARTHSTONE_BOUND: location = "Goldshire"
+            -- GATHER: profession = "Herbalism"
+            -- STEPS: steps = 1000, repeating = true
             sceneId = "combat",
             chance = 30,              -- percent
             cooldown = 60,            -- seconds
@@ -295,7 +309,7 @@ SpeakEasyDB = {
 -- SpeakEasyDB.settings, account wide:
 {
         triggersMuted = false,
-        speakOnAnyKey = true,         -- a primed line goes out with your next key press
+        speakOnAnyKey = true,         -- a primed line goes out with your next key press or click
         pageKeys = { next = "E", ["2"] = "2" },  -- prev, next, "1" to "10"
         wheelScale = 1,
         primeTimeout = 8,             -- seconds a primed Say or Yell line waits
@@ -306,7 +320,8 @@ SpeakEasyDB = {
         prompt = {},                  -- primed line prompt position
 }
 
--- SavedVariablesPerCharacter: SpeakEasyCharDB = { profile = "p2" }
+-- SavedVariablesPerCharacter: SpeakEasyCharDB = { profile = "p2", sessionYards = 0 }
+-- sessionYards: distance walked on foot since login, for step triggers and {steps}
 
 -- Runtime only, rebuilt on load (not saved)
 -- bags[sceneId] = { remaining = { lineIndex, ... }, last = lineIndex }
